@@ -170,7 +170,8 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       platform: platform
     }]);
 
-    await sleep(5000); // Đợi 5 giây gom tin nhắn phản hồi nhanh và tự nhiên
+    const debounceMs = isInstagram ? 3000 : 5000;
+    await sleep(debounceMs); // Instagram đợi 3 giây, Facebook đợi 5 giây để gom tin nhắn liên tiếp
 
     // Kiểm tra xem tin nhắn này có phải là tin nhắn cuối cùng trong chuỗi debounce không
     const { data: queuedMessages } = await serviceClient
