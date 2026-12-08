@@ -142,6 +142,14 @@ export const knowledgeBase = [
   {
     "question": "Giờ mở cửa của nhà hàng là mấy giờ?",
     "answer": "Dạ, nhà hàng L'Entrecôte mở cửa hàng ngày trong hai khung giờ: Buổi trưa từ 11:00 – 14:00 và Buổi tối từ 16:00 – 22:00 ạ. Nếu Anh/Chị cần hỗ trợ thêm thông tin gì, cứ nhắn em nhé ạ! | L'Entrecôte is open daily for Lunch from 11:00 – 14:00 and Dinner from 16:00 – 22:00. Please let us know if you need any further assistance!"
+  },
+  {
+    "question": "Nhà hàng dùng thịt bò loại gì? Thịt bò ở đây như thế nào?",
+    "answer": "Dạ, thịt bò tại L'Entrecôte là 100% thịt bò tươi làm mát (chilled beef) nhập khẩu trực tiếp từ các trang trại cao cấp tại Úc (như Wagyu Úc, Black Angus nuôi ngũ cốc 180 ngày...), đạt chứng nhận chuẩn Halal (Halal Certified) ạ. Thịt bò cam kết không biến đổi gen (non-GMO), không hormone tăng trưởng, không kháng sinh và không chất bảo quản, được ủ ở độ chín tối ưu để giữ trọn độ mềm mọng và hương vị đậm đà nhất ạ. | Our beef at L'Entrecôte is 100% chilled beef sourced directly from premium Australian farms (including Australian Wagyu and 180-day grain-fed Black Angus), and is Halal Certified. It contains no GMOs, no added hormones, no antibiotics, and no preservatives, aged to perfection for maximum tenderness and rich flavor."
+  },
+  {
+    "question": "Thịt bò của nhà hàng có đạt chuẩn Halal không?",
+    "answer": "Dạ có ạ, thịt bò tại nhà hàng L'Entrecôte hoàn toàn đạt chứng nhận chuẩn Halal (Halal Certified) ạ. Tuy nhiên, vì nhà hàng có phục vụ thêm rượu vang và một số loại sốt đặc trưng (như sốt vang đỏ), nên Anh/Chị vui lòng báo trước cho nhân viên khi gọi món để nhà hàng tư vấn các món ăn và nước sốt phù hợp nhất cho mình nhé ạ! | Yes, the beef at L'Entrecôte is Halal Certified. However, as our restaurant also serves wine and certain sauces (such as red wine sauce), please kindly inform our staff when ordering so we can recommend the most suitable dishes and sauces for you!"
   }
 ];
 

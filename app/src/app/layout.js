@@ -55,6 +55,9 @@ export default async function RootLayout({ children }) {
 
   return (
     <html lang="en" className={`${aptos.variable} ${baskerville.variable}`}>
+      <head>
+        <link href="https://awards.infcdn.net/2026_new/circ5_n.css" rel="stylesheet" />
+      </head>
       <body>
         <Providers>
           <Header />

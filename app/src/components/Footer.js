@@ -134,6 +134,49 @@ export default function Footer({ settings = {} }) {
                 </button>
               </form>
             )}
+
+            {/* Restaurant Guru 2026 Award Badge */}
+            <div className={styles.awardWrap}>
+              <div
+                id="rg26-b-rcirc5"
+                className="rg26-rg-award-lang-en_US"
+                onClick={(e) => {
+                  if (e.target.nodeName.toLowerCase() !== 'a') {
+                    const link = e.currentTarget.querySelector('.rg26-b-rcirc_bot_title');
+                    if (link?.href) window.open(link.href, '_blank', 'noopener,noreferrer');
+                  }
+                }}
+              >
+                <div className="rg26-circ_cont">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    className="rg26-circ_img"
+                    src="https://awards.infcdn.net/img/star_red.svg"
+                    alt="star"
+                    loading="lazy"
+                  />
+                  <a
+                    href="https://restaurantguru.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rg26-b-rcirc_top_title"
+                  >
+                    Restaurant Guru 2026
+                  </a>
+                  <p className="rg26-f11 rg26-b-rcirc_ttl">
+                    A top 10 best steaks restaurant in Ho Chi Minh City
+                  </p>
+                  <a
+                    href="https://restaurantguru.com/LEntrecote-Social-Meating-Ho-Chi-Minh-City"
+                    className="rg26-b-rcirc_bot_title"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    L&apos;Entrecote - Social Meating
+                  </a>
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Map Column */}

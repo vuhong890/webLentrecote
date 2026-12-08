@@ -232,6 +232,12 @@
   color: var(--color-gold);
 }
 
+.awardWrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.5rem;
+}
+
 /* Map Column */
 .mapColumn {
   display: flex;
