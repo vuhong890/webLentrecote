@@ -38,7 +38,7 @@ const BOOKING_TOOL = {
     },
     {
       name: "reschedule_booking",
-      description: "CHỈ gọi hàm này khi khách ĐÃ CÓ ĐƠN ĐẶT BÀN TRƯỚC ĐÓ và khách muốn thay đổi giờ đặt bàn, ngày đặt bàn, hoặc số lượng khách (dời lịch / reschedule).",
+      description: "CHỈ gọi hàm này khi khách ĐÃ CÓ ĐƠN ĐẶT BÀN TRƯỚC ĐÓ và khách NÊU RÕ THÔNG SỐ MỚI CỤ THỂ muốn thay đổi (giờ đến mới, ngày mới, hoặc số lượng khách mới). TUYỆT ĐỐI KHÔNG tự bịa giờ mới nếu khách không nói rõ giờ đến mới, và KHÔNG gọi khi khách xin ngồi lại lâu hơn hoặc thương lượng thời lượng dùng bữa.",
       parameters: {
         type: "OBJECT",
         properties: {
@@ -48,7 +48,7 @@ const BOOKING_TOOL = {
           },
           new_time: {
             type: "STRING",
-            description: "Giờ đặt bàn mới của khách (ví dụ 20:00, 20:30)"
+            description: "Giờ đến mới cụ thể do khách yêu cầu (ví dụ 20:00, 20:30). Nếu khách chỉ đổi số người hoặc ngày mà giữ nguyên giờ cũ, hãy điền lại giờ cũ của đơn."
           },
           new_date: {
             type: "STRING",
@@ -82,6 +82,20 @@ const BOOKING_TOOL = {
           }
         },
         required: ["reservation_id"]
+      }
+    },
+    {
+      name: "handoff_to_human",
+      description: "CHỈ gọi hàm này khi gặp tình huống ngoại lệ/phức tạp vượt quá khả năng xử lý của Bot mà bắt buộc cần Quản lý hoặc Nhân viên nhà hàng trực tiếp vào trả lời (ví dụ: khách xin ngồi lại lâu hơn giờ rời bàn, thương lượng ngoại lệ, khiếu nại, không hài lòng, hoặc khách nhắn dấu hỏi bối rối '????'). KHÔNG gọi cho các câu hỏi thông thường về menu, giá, gửi xe, giờ mở cửa, Halal hay đặt bàn bình thường.",
+      parameters: {
+        type: "OBJECT",
+        properties: {
+          reason: {
+            type: "STRING",
+            description: "Tóm tắt ngắn gọn lý do cần nhân viên hỗ trợ trực tiếp"
+          }
+        },
+        required: ["reason"]
       }
     }
   ]

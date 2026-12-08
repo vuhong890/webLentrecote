@@ -435,15 +435,61 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
         originalReservation: activeReservation
       });
 
-      const displayTime = rescheduleArgs.new_time || 'mới';
+      const displayTime = rescheduleArgs.new_time || activeReservation?.time || 'mới';
       const displayDate = rescheduleArgs.new_date || formatDateForSheet(activeReservation?.date);
-      const closeMsg = `Dạ, em đã ghi nhận yêu cầu đổi lịch của anh/chị sang lúc ${displayTime} ngày ${displayDate} ạ. Quản lý nhà hàng sẽ liên hệ xác nhận lại sớm nhé ạ! | We have noted your request to reschedule to ${displayTime} on ${displayDate}. Our manager will confirm with you shortly!`;
+      const displayGuests = rescheduleArgs.guest_count ? parseInt(rescheduleArgs.guest_count, 10) : null;
+      const guestInfoVi = displayGuests ? ` cho ${displayGuests} khách` : '';
+      const guestInfoEn = displayGuests ? ` for ${displayGuests} guests` : '';
+      const closeMsg = `Dạ, em đã ghi nhận yêu cầu điều chỉnh lịch của anh/chị${guestInfoVi} vào lúc ${displayTime} ngày ${displayDate} ạ. Quản lý nhà hàng sẽ liên hệ xác nhận lại sớm nhé ạ! | We have noted your request to update your reservation${guestInfoEn} to ${displayTime} on ${displayDate}. Our manager will confirm with you shortly!`;
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',
         content: closeMsg
       }]);
       await sendFacebookMessage(senderPsid, closeMsg, pageAccessToken, platform);
+    } else if (aiResult.functionCall && aiResult.functionCall.name === 'handoff_to_human') {
+      const handoffReason = aiResult.functionCall.args?.reason || 'Khách có yêu cầu cần nhân viên hỗ trợ trực tiếp';
+      console.log(`🙋‍♂️ Gemini kích hoạt chuyển nhân viên hỗ trợ (${platform}):`, handoffReason);
+
+      const handoffMsg = "Dạ, em đã ghi nhận thông tin và chuyển ngay cho Quản lý nhà hàng kiểm tra, nhân viên sẽ trực tiếp phản hồi cho Anh/Chị sớm nhất nhé ạ! | Thank you for letting us know. I have forwarded your request to our restaurant manager, and our staff will follow up with you directly shortly!";
+      await serviceClient.from('bot_messages').insert([{
+        conversation_id: conv.id,
+        role: 'model',
+        content: handoffMsg
+      }]);
+      await sendFacebookMessage(senderPsid, handoffMsg, pageAccessToken, platform);
+
+      // Tạm dừng Bot 12 giờ để nhường nhân viên xử lý
+      await handleHumanHandover(senderPsid, '', platform);
+
+      // Bắn cảnh báo sang Group Telegram, chỉ rõ kênh FACEBOOK hoặc INSTAGRAM
+      const botToken = process.env.FACEBOOK_TELEGRAM_BOT_TOKEN;
+      if (botToken && teleChatId) {
+        try {
+          const channelBadge = isInstagram ? 'INSTAGRAM' : 'FACEBOOK';
+          const customerLabel = activeReservation?.full_name
+            ? `${escapeHtml(activeReservation.full_name)} (${escapeHtml(activeReservation.phone || 'Chưa có SĐT')})`
+            : `Khách ${channelBadge} (PSID: <code>${escapeHtml(senderPsid)}</code>)`;
+
+          const teleMsg = `🙋‍♂️ <b>CẦN NHÂN VIÊN HỖ TRỢ TRỰC TIẾP — KÊNH ${channelBadge}</b>\n\n` +
+            `👤 <b>Khách hàng:</b> ${customerLabel}\n` +
+            `📌 <b>Lý do:</b> ${escapeHtml(handoffReason)}\n` +
+            `💬 <b>Khách vừa nhắn:</b> <i>"${escapeHtml(combinedText)}"</i>\n\n` +
+            `⏸️ <i>Bot đã tự tạm dừng 12 giờ. Nhân viên vui lòng vào hộp thư <b>${channelBadge}</b> trả lời trực tiếp cho khách ạ!</i>`;
+
+          await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: teleChatId,
+              text: teleMsg,
+              parse_mode: 'HTML'
+            })
+          });
+        } catch (teleErr) {
+          console.error('Error sending Telegram handoff alert:', teleErr);
+        }
+      }
     } else if (aiResult.functionCall && aiResult.functionCall.name === 'cancel_booking') {
       const cancelArgs = aiResult.functionCall.args;
       console.log('❌ Gemini kích hoạt huỷ đặt bàn:', cancelArgs);
@@ -479,21 +525,33 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
 }
 
 /**
- * Xử lý khi nhân viên Fanpage nhắn tin trực tiếp trên Meta Business Suite
+ * Xử lý khi nhân viên Fanpage/Instagram nhắn tin trực tiếp hoặc Bot nhường người thật
  */
-async function handleHumanHandover(recipientPsid) {
+async function handleHumanHandover(recipientPsid, staffMessage = '', platform = 'facebook') {
   try {
-    // Tạm dừng bot trong 30 phút cho khách hàng này
-    const pauseTime = new Date(Date.now() + 30 * 60 * 1000).toISOString();
-    await serviceClient
+    // Tạm dừng bot trong 12 giờ cho khách hàng này
+    const pauseTime = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
+    const { data: upsertedConv } = await serviceClient
       .from('bot_conversations')
       .upsert({
         sender_psid: recipientPsid,
+        platform: platform,
         paused_until: pauseTime,
         updated_at: new Date().toISOString()
-      }, { onConflict: 'sender_psid' });
+      }, { onConflict: 'sender_psid' })
+      .select('id')
+      .maybeSingle();
 
-    console.log(`⏸️ Nhân viên đã chat trực tiếp. Bot tạm dừng 30 phút cho PSID: ${recipientPsid}`);
+    // Lưu tin nhắn nhân viên chat tay vào lịch sử để Bot hiểu ngữ cảnh khi bật lại
+    if (staffMessage && upsertedConv?.id) {
+      await serviceClient.from('bot_messages').insert([{
+        conversation_id: upsertedConv.id,
+        role: 'model',
+        content: `[Nhân viên nhà hàng]: ${staffMessage}`
+      }]);
+    }
+
+    console.log(`⏸️ Nhân viên đã chat trực tiếp (${platform}). Bot tạm dừng 12 giờ cho PSID: ${recipientPsid}`);
   } catch (err) {
     console.error('Lỗi khi set Human Handover:', err);
   }
@@ -587,8 +645,8 @@ export async function POST(request) {
             }
 
             if (recipientPsid) {
-              console.log(`👤 Phát hiện nhân viên chat tay trên ${platform} (app_id: ${messagingEvent.message?.app_id}). Kích hoạt tạm dừng 30 phút cho PSID: ${recipientPsid}`);
-              await handleHumanHandover(recipientPsid);
+              console.log(`👤 Phát hiện nhân viên chat tay trên ${platform} (app_id: ${messagingEvent.message?.app_id}). Kích hoạt tạm dừng 12 giờ cho PSID: ${recipientPsid}`);
+              await handleHumanHandover(recipientPsid, echoText, platform);
             }
             continue;
           }
