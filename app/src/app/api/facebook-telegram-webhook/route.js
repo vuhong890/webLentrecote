@@ -33,16 +33,32 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
-async function sendFacebookMessage(psid, messageText, pageAccessToken) {
-  const url = `https://graph.facebook.com/v20.0/me/messages?access_token=${pageAccessToken}`;
+async function sendPlatformMessage(psid, messageText, pageAccessToken, { isInstagram = false, igAccessToken = '', igAccountId = '17841468830487241' } = {}) {
+  const token = isInstagram ? (igAccessToken || process.env.INSTAGRAM_ACCESS_TOKEN || pageAccessToken) : pageAccessToken;
+  if (!token) {
+    throw new Error(`Thiếu Access Token cho ${isInstagram ? 'Instagram' : 'Facebook'}`);
+  }
+
+  const url = isInstagram
+    ? `https://graph.facebook.com/v27.0/${igAccountId}/messages?access_token=${token}`
+    : `https://graph.facebook.com/v27.0/me/messages?access_token=${token}`;
+
+  const bodyPayload = {
+    recipient: { id: psid },
+    message: {
+      text: messageText,
+      metadata: 'BOT_AUTOREPLY'
+    }
+  };
+
+  if (!isInstagram) {
+    bodyPayload.messaging_type = 'RESPONSE';
+  }
+
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      recipient: { id: psid },
-      message: { text: messageText },
-      messaging_type: 'RESPONSE'
-    })
+    body: JSON.stringify(bodyPayload)
   });
   const data = await response.json();
   if (data.error) {
@@ -133,6 +149,8 @@ export async function POST(request) {
       let isTestMode = false;
       let sheetUrl = null;
       let isAutoReply = false;
+      let igAccessToken = process.env.INSTAGRAM_ACCESS_TOKEN || '';
+      let igAccountId = process.env.INSTAGRAM_ACCOUNT_ID || '17841468830487241';
       const { data: settingsData } = await serviceClient.from('site_settings').select('key, value');
       if (settingsData) {
         const settings = {};
@@ -140,6 +158,8 @@ export async function POST(request) {
         isTestMode = settings.facebook_test_mode === 'true';
         sheetUrl = isTestMode ? settings.test_google_sheet_url : settings.google_sheet_url;
         isAutoReply = settings.facebook_auto_reply === 'true';
+        if (settings.instagram_access_token) igAccessToken = settings.instagram_access_token;
+        if (settings.instagram_account_id) igAccountId = settings.instagram_account_id;
       }
 
       if (fetchError || !reservation) {
@@ -148,6 +168,10 @@ export async function POST(request) {
         return NextResponse.json({ ok: true });
       }
       // if (chatId) await sendTelegramMessage(`DEBUG: Đã tìm thấy đơn hàng. Trạng thái hiện tại: ${reservation.status}`, chatId);
+
+      const isInstagram = String(reservation.source || '').toUpperCase() === 'IG';
+      const platformLabel = isInstagram ? 'Instagram' : 'Facebook';
+      const platformCode = isInstagram ? 'IG' : 'FB';
 
       if (reservation.status !== 'pending' && action !== 'newtime') {
         if (cbQueryId) await answerTelegramCallbackQuery(cbQueryId, `Đơn này đã được xử lý (${reservation.status})`);
@@ -183,25 +207,25 @@ export async function POST(request) {
         if (isAutoReply) {
           // CHẾ ĐỘ TỰ ĐỘNG (KHI META ĐÃ DUYỆT API)
           if (reservation.psid) {
-            replyText = `✅ Đã xác nhận đơn đặt bàn. Đã gửi tin nhắn Facebook cho khách.\n(Xác nhận bởi: ${escapeHtml(userFullName)})`;
-            if (isTestMode) replyText += ' [TEST FB]';
+            replyText = `✅ Đã xác nhận đơn đặt bàn. Đã gửi tin nhắn ${platformLabel} cho khách.\n(Xác nhận bởi: ${escapeHtml(userFullName)})`;
+            if (isTestMode) replyText += ` [TEST ${platformCode}]`;
 
             try {
-              await sendFacebookMessage(reservation.psid, fbConfirmationText, pageAccessToken);
+              await sendPlatformMessage(reservation.psid, fbConfirmationText, pageAccessToken, { isInstagram, igAccessToken, igAccountId });
             } catch (err) {
-              console.error('FB Send Error:', err);
-              errorMsg = `Lỗi gửi tin nhắn FB: ${err.message}`;
+              console.error(`${platformLabel} Send Error:`, err);
+              errorMsg = `Lỗi gửi tin nhắn ${platformLabel}: ${err.message}`;
             }
           } else {
-            replyText = `✅ Đã xác nhận đơn đặt bàn vào hệ thống (Chưa gửi FB do không có PSID).\n(Xác nhận bởi: ${escapeHtml(userFullName)})`;
-            if (isTestMode) replyText += ' [TEST FB]';
-            errorMsg = "Không tìm thấy mã PSID của khách hàng này để gửi tin nhắn Facebook tự động. Vui lòng nhắn tin trực tiếp cho khách trên Fanpage!";
+            replyText = `✅ Đã xác nhận đơn đặt bàn vào hệ thống (Chưa gửi ${platformCode} do không có PSID).\n(Xác nhận bởi: ${escapeHtml(userFullName)})`;
+            if (isTestMode) replyText += ` [TEST ${platformCode}]`;
+            errorMsg = `Không tìm thấy mã PSID của khách hàng này để gửi tin nhắn ${platformLabel} tự động. Vui lòng nhắn tin trực tiếp cho khách trên ${platformLabel}!`;
           }
         } else {
           // CHẾ ĐỘ BÁN TỰ ĐỘNG (CHỜ META DUYỆT - MẶC ĐỊNH)
           replyText = `✅ <b>Đã xác nhận đơn trên hệ thống & lưu Google Sheets!</b>\n`
-            + `(Xác nhận bởi: ${escapeHtml(userFullName)})${isTestMode ? ' [TEST FB]' : ''}\n\n`
-            + `📢 <b>NHẮN KHÁCH:</b> Nhân viên vui lòng vào Fanpage nhắn tin xác nhận giữ bàn cho khách <b>${escapeHtml(reservation.full_name)}</b>.\n\n`
+            + `(Xác nhận bởi: ${escapeHtml(userFullName)})${isTestMode ? ` [TEST ${platformCode}]` : ''}\n\n`
+            + `📢 <b>NHẮN KHÁCH:</b> Nhân viên vui lòng vào ${platformLabel} nhắn tin xác nhận giữ bàn cho khách <b>${escapeHtml(reservation.full_name)}</b>.\n\n`
             + `💬 <b>Mẫu tin nhắn gửi khách (Chạm vào ô bên dưới để sao chép):</b>\n`
             + `<code>${escapeHtml(fbConfirmationText)}</code>`;
         }
@@ -220,7 +244,7 @@ export async function POST(request) {
                 gio_dat: formatTimeForSheet(reservation.time),
                 ghi_chu: reservation.note,
                 so_dien_thoai: reservation.phone,
-                nguon: "FB"
+                nguon: platformCode
               })
             });
           } catch (err) {
@@ -277,26 +301,26 @@ export async function POST(request) {
         if (isAutoReply) {
           // CHẾ ĐỘ TỰ ĐỘNG
           if (reservation.psid) {
-            replyText = `✅ Đã báo khách đổi giờ sang ${newTime} qua Facebook.\n(Bởi: ${escapeHtml(userFullName)})`;
-            if (isTestMode) replyText += ' [TEST FB]';
+            replyText = `✅ Đã báo khách đổi giờ sang ${newTime} qua ${platformLabel}.\n(Bởi: ${escapeHtml(userFullName)})`;
+            if (isTestMode) replyText += ` [TEST ${platformCode}]`;
 
             try {
-              await sendFacebookMessage(reservation.psid, fbRescheduleText, pageAccessToken);
+              await sendPlatformMessage(reservation.psid, fbRescheduleText, pageAccessToken, { isInstagram, igAccessToken, igAccountId });
             } catch (err) {
-              console.error('FB Send Error:', err);
-              errorMsg = `Lỗi gửi tin nhắn FB: ${err.message}`;
+              console.error(`${platformLabel} Send Error:`, err);
+              errorMsg = `Lỗi gửi tin nhắn ${platformLabel}: ${err.message}`;
             }
           } else {
-            replyText = `⚠️ Đã ghi nhận đề xuất đổi giờ sang ${newTime} (Chưa gửi FB do không có PSID).\n(Bởi: ${escapeHtml(userFullName)})`;
-            if (isTestMode) replyText += ' [TEST FB]';
-            errorMsg = "Không tìm thấy mã PSID của khách hàng này để gửi tin nhắn Facebook tự động. Vui lòng nhắn tin trực tiếp cho khách trên Fanpage!";
+            replyText = `⚠️ Đã ghi nhận đề xuất đổi giờ sang ${newTime} (Chưa gửi ${platformCode} do không có PSID).\n(Bởi: ${escapeHtml(userFullName)})`;
+            if (isTestMode) replyText += ` [TEST ${platformCode}]`;
+            errorMsg = `Không tìm thấy mã PSID của khách hàng này để gửi tin nhắn ${platformLabel} tự động. Vui lòng nhắn tin trực tiếp cho khách trên ${platformLabel}!`;
           }
         } else {
           // CHẾ ĐỘ BÁN TỰ ĐỘNG (CHỜ META DUYỆT - MẶC ĐỊNH)
           replyText = `🔄 <b>Đã chọn đề xuất đổi giờ sang: ${newTime}</b>\n`
-            + `(Xử lý bởi: ${escapeHtml(userFullName)})${isTestMode ? ' [TEST FB]' : ''}\n`
+            + `(Xử lý bởi: ${escapeHtml(userFullName)})${isTestMode ? ` [TEST ${platformCode}]` : ''}\n`
             + `📞 SĐT khách: <b>${escapeHtml(reservation.phone) || 'Không có'}</b> <i>(nhân viên có thể gọi điện trực tiếp)</i>\n\n`
-            + `💬 <b>Mẫu tin nhắn chat Fanpage (Chạm vào ô bên dưới để sao chép):</b>\n`
+            + `💬 <b>Mẫu tin nhắn chat ${platformLabel} (Chạm vào ô bên dưới để sao chép):</b>\n`
             + `<code>${escapeHtml(fbRescheduleText)}</code>`;
         }
 
