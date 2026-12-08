@@ -236,16 +236,14 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
           })
           .eq('id', activeReservation.id);
 
-        // Gửi tin nhắn xác nhận cho khách
+        // Gửi tin nhắn xác nhận cho khách (lưu DB trước để lọc echo Instagram)
         const confirmMsg = `Dạ, L'Entrecôte đã xác nhận lịch đặt bàn của anh/chị vào lúc ${proposedTime} ngày ${formatDateForSheet(activeReservation.date)}. Nhà hàng rất hân hạnh được phục vụ anh/chị! | L'Entrecôte has confirmed your reservation at ${proposedTime} on ${formatDateForSheet(activeReservation.date)}. We look forward to welcoming you!`;
-        await sendFacebookMessage(senderPsid, confirmMsg, pageAccessToken, platform);
-
-        // Lưu tin nhắn bot vào DB
         await serviceClient.from('bot_messages').insert([{
           conversation_id: conv.id,
           role: 'model',
           content: confirmMsg
         }]);
+        await sendFacebookMessage(senderPsid, confirmMsg, pageAccessToken, platform);
 
         // Bắn thông báo Telegram cho nhân viên
         const botToken = process.env.FACEBOOK_TELEGRAM_BOT_TOKEN;
@@ -313,13 +311,12 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
           .eq('id', activeReservation.id);
 
         const cancelMsg = "Dạ vâng, L'Entrecôte rất tiếc vì khung giờ hôm nay chưa phù hợp với lịch trình của anh/chị ạ. Em xin phép huỷ yêu cầu đặt bàn này và rất hy vọng sẽ được đón tiếp anh/chị vào một dịp gần nhất nhé ạ! | We are truly sorry that the available time today does not fit your schedule. We have cancelled this booking request and warmly look forward to serving you in the future!";
-        await sendFacebookMessage(senderPsid, cancelMsg, pageAccessToken, platform);
-
         await serviceClient.from('bot_messages').insert([{
           conversation_id: conv.id,
           role: 'model',
           content: cancelMsg
         }]);
+        await sendFacebookMessage(senderPsid, cancelMsg, pageAccessToken, platform);
 
         // Bắn Telegram thông báo cho nhân viên
         const botToken = process.env.FACEBOOK_TELEGRAM_BOT_TOKEN;
@@ -418,16 +415,14 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
         platform: platform
       });
 
-      // Tin nhắn chào kết thúc
+      // Tin nhắn chào kết thúc (lưu DB trước khi gửi để lọc echo Instagram)
       const closeMsg = "Dạ, nhà hàng đã ghi nhận lịch của anh/chị, sẽ có nhân viên liên hệ xác nhận chi tiết sớm ạ. Hẹn gặp anh/chị tại L'Entrecôte! | We have received your booking request, our staff will contact you shortly to confirm details. See you at L'Entrecôte!";
-      await sendFacebookMessage(senderPsid, closeMsg, pageAccessToken, platform);
-
-      // Lưu tin nhắn bot vào DB
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',
         content: closeMsg
       }]);
+      await sendFacebookMessage(senderPsid, closeMsg, pageAccessToken, platform);
     } else if (aiResult.functionCall && aiResult.functionCall.name === 'reschedule_booking') {
       const rescheduleArgs = aiResult.functionCall.args;
       console.log('🔄 Gemini kích hoạt đổi giờ đặt bàn:', rescheduleArgs);
@@ -442,13 +437,12 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       const displayTime = rescheduleArgs.new_time || 'mới';
       const displayDate = rescheduleArgs.new_date || formatDateForSheet(activeReservation?.date);
       const closeMsg = `Dạ, em đã ghi nhận yêu cầu đổi lịch của anh/chị sang lúc ${displayTime} ngày ${displayDate} ạ. Quản lý nhà hàng sẽ liên hệ xác nhận lại sớm nhé ạ! | We have noted your request to reschedule to ${displayTime} on ${displayDate}. Our manager will confirm with you shortly!`;
-      await sendFacebookMessage(senderPsid, closeMsg, pageAccessToken, platform);
-
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',
         content: closeMsg
       }]);
+      await sendFacebookMessage(senderPsid, closeMsg, pageAccessToken, platform);
     } else if (aiResult.functionCall && aiResult.functionCall.name === 'cancel_booking') {
       const cancelArgs = aiResult.functionCall.args;
       console.log('❌ Gemini kích hoạt huỷ đặt bàn:', cancelArgs);
@@ -462,23 +456,21 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       });
 
       const closeMsg = "Dạ, em đã ghi nhận huỷ lịch đặt bàn của anh/chị rồi ạ. Rất tiếc vì chưa có dịp đón tiếp anh/chị hôm nay, L'Entrecôte rất hy vọng sẽ có cơ hội được đón tiếp anh/chị vào một dịp gần nhất nhé ạ! | We have noted your reservation cancellation. We are sorry to miss you today and warmly look forward to welcoming you to L'Entrecôte in the future!";
-      await sendFacebookMessage(senderPsid, closeMsg, pageAccessToken, platform);
-
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',
         content: closeMsg
       }]);
+      await sendFacebookMessage(senderPsid, closeMsg, pageAccessToken, platform);
     } else if (aiResult.text) {
-      // Gửi câu trả lời của AI cho khách
-      await sendFacebookMessage(senderPsid, aiResult.text, pageAccessToken, platform);
-
-      // Lưu tin nhắn bot vào DB
+      // Lưu tin nhắn bot vào DB trước khi gửi để lọc echo Instagram
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',
         content: aiResult.text
       }]);
+      // Gửi câu trả lời của AI cho khách
+      await sendFacebookMessage(senderPsid, aiResult.text, pageAccessToken, platform);
     }
   } catch (err) {
     console.error('Lỗi trong quá trình xử lý tin nhắn bot:', err);
@@ -547,17 +539,52 @@ export async function POST(request) {
         for (const messagingEvent of events) {
           // Bắt sự kiện nhân viên chat tay (is_echo = true)
           if (messagingEvent.message?.is_echo) {
-            const isBotEcho = 
+            let isBotEcho = 
               messagingEvent.message?.metadata === 'BOT_AUTOREPLY' || 
               String(messagingEvent.message?.app_id) === '4038398959798554' ||
               String(messagingEvent.message?.app_id) === '1462148759203982';
+
+            const recipientPsid = messagingEvent.recipient?.id;
+            const echoText = (messagingEvent.message?.text || '').trim();
+
+            // Instagram webhook không trả về metadata/app_id trong echo event -> đối chiếu với tin nhắn bot vừa gửi
+            if (!isBotEcho && recipientPsid && echoText) {
+              // Kiểm tra mẫu tin nhắn tự động từ Telegram (xác nhận giữ bàn / đề xuất đổi giờ)
+              if (
+                echoText.includes('Thông tin gửi xe/Parking Information:') ||
+                echoText.includes('hệ thống sẽ tự động xác nhận giữ bàn ngay')
+              ) {
+                isBotEcho = true;
+              } else {
+                const { data: convData } = await serviceClient
+                  .from('bot_conversations')
+                  .select('id')
+                  .eq('sender_psid', recipientPsid)
+                  .maybeSingle();
+
+                if (convData?.id) {
+                  const twoMinsAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+                  const { data: recentBotMsgs } = await serviceClient
+                    .from('bot_messages')
+                    .select('content')
+                    .eq('conversation_id', convData.id)
+                    .eq('role', 'model')
+                    .gte('created_at', twoMinsAgo)
+                    .order('created_at', { ascending: false })
+                    .limit(3);
+
+                  if (recentBotMsgs?.some(m => (m.content || '').trim() === echoText)) {
+                    isBotEcho = true;
+                  }
+                }
+              }
+            }
 
             if (isBotEcho) {
               console.log(`🤖 Echo từ chính Bot gửi qua API (${platform}), bỏ qua không pause.`);
               continue;
             }
 
-            const recipientPsid = messagingEvent.recipient?.id;
             if (recipientPsid) {
               console.log(`👤 Phát hiện nhân viên chat tay trên ${platform} (app_id: ${messagingEvent.message?.app_id}). Kích hoạt tạm dừng 30 phút cho PSID: ${recipientPsid}`);
               await handleHumanHandover(recipientPsid);
