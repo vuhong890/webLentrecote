@@ -436,11 +436,14 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       });
 
       const displayTime = rescheduleArgs.new_time || activeReservation?.time || 'mới';
-      const displayDate = rescheduleArgs.new_date || formatDateForSheet(activeReservation?.date);
+      const rawDate = rescheduleArgs.new_date || activeReservation?.date || '';
+      const displayDate = rawDate ? formatDateForSheet(rawDate) : '';
       const displayGuests = rescheduleArgs.guest_count ? parseInt(rescheduleArgs.guest_count, 10) : null;
       const guestInfoVi = displayGuests ? ` cho ${displayGuests} khách` : '';
       const guestInfoEn = displayGuests ? ` for ${displayGuests} guests` : '';
-      const closeMsg = `Dạ, em đã ghi nhận yêu cầu điều chỉnh lịch của anh/chị${guestInfoVi} vào lúc ${displayTime} ngày ${displayDate} ạ. Quản lý nhà hàng sẽ liên hệ xác nhận lại sớm nhé ạ! | We have noted your request to update your reservation${guestInfoEn} to ${displayTime} on ${displayDate}. Our manager will confirm with you shortly!`;
+      const dateInfoVi = displayDate ? ` ngày ${displayDate}` : '';
+      const dateInfoEn = displayDate ? ` on ${displayDate}` : '';
+      const closeMsg = `Dạ, em đã ghi nhận yêu cầu điều chỉnh lịch của anh/chị${guestInfoVi} vào lúc ${displayTime}${dateInfoVi} ạ. Quản lý nhà hàng sẽ liên hệ xác nhận lại sớm nhé ạ! | We have noted your request to update your reservation${guestInfoEn} to ${displayTime}${dateInfoEn}. Our manager will confirm with you shortly!`;
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',

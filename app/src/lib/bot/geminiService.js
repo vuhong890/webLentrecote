@@ -155,12 +155,18 @@ export async function generateChatReply({ history = [], userMessage, customPromp
     });
   }
 
+  // Chỉ cung cấp tool reschedule_booking và cancel_booking khi khách ĐÃ CÓ đơn đặt bàn hiện có trong DB
+  const hasActiveReservation = Boolean(activeReservationContext && activeReservationContext.trim());
+  const availableDeclarations = hasActiveReservation
+    ? BOOKING_TOOL.functionDeclarations
+    : BOOKING_TOOL.functionDeclarations.filter(fn => fn.name !== 'reschedule_booking' && fn.name !== 'cancel_booking');
+
   const payload = {
     systemInstruction: {
       parts: [{ text: systemInstruction }]
     },
     contents: contents,
-    tools: [BOOKING_TOOL],
+    tools: [{ functionDeclarations: availableDeclarations }],
     generationConfig: {
       temperature: 0.2, // Giữ độ chính xác cao, không bịa chuyện
       topP: 0.8,
