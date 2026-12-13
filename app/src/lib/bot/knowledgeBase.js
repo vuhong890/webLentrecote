@@ -129,7 +129,7 @@ export const knowledgeBase = [
   },
   {
     "question": "Có chỗ để xe máy không?",
-    "answer": "Dạ, nhà hàng có hỗ trợ gửi xe máy/scooter tại hai địa điểm: số 55 Đông Du với mức phí 10.000 VNĐ/xe, hoặc tại số 63 Đông Du với mức phí 30.000 VNĐ/xe ạ. | Yes, we offer motorcycle/scooter parking at two locations: 55 Dong Du street for 10,000 VND per vehicle, or 63 Dong Du street for 30,000 VND per vehicle."
+    "answer": "Dạ, bãi giữ xe máy/scooter tại hai địa điểm: số 55 Đông Du với mức phí 10.000 VNĐ/xe, hoặc tại số 63 Đông Du với mức phí 30.000 VNĐ/xe ạ. | Motorcycle/scooter parking is available at two nearby locations: 55 Dong Du Street (10,000 VND/vehicle) or 63 Dong Du Street (30,000 VND/vehicle)."
   },
   {
     "question": "Nhà hàng có thang máy không?",

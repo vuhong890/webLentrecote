@@ -172,7 +172,7 @@ export async function POST(request) {
               Chỗ đậu xe máy tùy thuộc vào tình trạng chỗ trống:</p>
               <ul style="margin-top: 5px;">
                 <li>55 Đông Du: 10.000 VNĐ / xe máy</li>
-                <li>63 Đông Du: 20.000 VNĐ / xe máy</li>
+                <li>63 Đông Du: 30.000 VNĐ / xe máy</li>
                 <li>Ô tô: khoảng 25.000–40.000 VNĐ / giờ</li>
               </ul>
               
@@ -198,7 +198,7 @@ export async function POST(request) {
               Scooter parking is subject to availability:</p>
               <ul style="margin-top: 5px;">
                 <li>55 Dong Du: 10,000 VND / motorbike</li>
-                <li>63 Dong Du: 20,000 VND / motorbike</li>
+                <li>63 Dong Du: 30,000 VND / motorbike</li>
                 <li>Car parking: approximately 25,000–40,000 VND / hour</li>
               </ul>
               
