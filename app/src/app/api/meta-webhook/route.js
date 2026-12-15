@@ -238,7 +238,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
           .eq('id', activeReservation.id);
 
         // Gửi tin nhắn xác nhận cho khách (lưu DB trước để lọc echo Instagram)
-        const confirmMsg = `Dạ, L'Entrecôte đã xác nhận lịch đặt bàn của anh/chị vào lúc ${proposedTime} ngày ${formatDateForSheet(activeReservation.date)}. Nhà hàng rất hân hạnh được phục vụ anh/chị! | L'Entrecôte has confirmed your reservation at ${proposedTime} on ${formatDateForSheet(activeReservation.date)}. We look forward to welcoming you!`;
+        const confirmMsg = `Dạ, L'Entrecôte đã xác nhận lịch đặt bàn của anh/chị vào lúc ${proposedTime} ngày ${formatDateForSheet(activeReservation.date)}. Nhà hàng rất hân hạnh được phục vụ anh/chị!\n———\nL'Entrecôte has confirmed your reservation at ${proposedTime} on ${formatDateForSheet(activeReservation.date)}. We look forward to welcoming you!`;
         await serviceClient.from('bot_messages').insert([{
           conversation_id: conv.id,
           role: 'model',
@@ -311,7 +311,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
           })
           .eq('id', activeReservation.id);
 
-        const cancelMsg = "Dạ vâng, L'Entrecôte rất tiếc vì khung giờ hôm nay chưa phù hợp với lịch trình của anh/chị ạ. Em xin phép huỷ yêu cầu đặt bàn này và rất hy vọng sẽ được đón tiếp anh/chị vào một dịp gần nhất nhé ạ! | We are truly sorry that the available time today does not fit your schedule. We have cancelled this booking request and warmly look forward to serving you in the future!";
+        const cancelMsg = "Dạ vâng, L'Entrecôte rất tiếc vì khung giờ hôm nay chưa phù hợp với lịch trình của anh/chị ạ. Em xin phép huỷ yêu cầu đặt bàn này và rất hy vọng sẽ được đón tiếp anh/chị vào một dịp gần nhất nhé ạ!\n———\nWe are truly sorry that the available time today does not fit your schedule. We have cancelled this booking request and warmly look forward to serving you in the future!";
         await serviceClient.from('bot_messages').insert([{
           conversation_id: conv.id,
           role: 'model',
@@ -417,7 +417,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       });
 
       // Tin nhắn chào kết thúc (lưu DB trước khi gửi để lọc echo Instagram)
-      const closeMsg = "Dạ, nhà hàng đã ghi nhận lịch của anh/chị, sẽ có nhân viên liên hệ xác nhận chi tiết sớm ạ. Hẹn gặp anh/chị tại L'Entrecôte! | We have received your booking request, our staff will contact you shortly to confirm details. See you at L'Entrecôte!";
+      const closeMsg = "Dạ, nhà hàng đã ghi nhận lịch của anh/chị, sẽ có nhân viên liên hệ xác nhận chi tiết sớm ạ. Hẹn gặp anh/chị tại L'Entrecôte!\n———\nWe have received your booking request, our staff will contact you shortly to confirm details. See you at L'Entrecôte!";
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',
@@ -443,7 +443,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       const guestInfoEn = displayGuests ? ` for ${displayGuests} guests` : '';
       const dateInfoVi = displayDate ? ` ngày ${displayDate}` : '';
       const dateInfoEn = displayDate ? ` on ${displayDate}` : '';
-      const closeMsg = `Dạ, em đã ghi nhận yêu cầu điều chỉnh lịch của anh/chị${guestInfoVi} vào lúc ${displayTime}${dateInfoVi} ạ. Quản lý nhà hàng sẽ liên hệ xác nhận lại sớm nhé ạ! | We have noted your request to update your reservation${guestInfoEn} to ${displayTime}${dateInfoEn}. Our manager will confirm with you shortly!`;
+      const closeMsg = `Dạ, em đã ghi nhận yêu cầu điều chỉnh lịch của anh/chị${guestInfoVi} vào lúc ${displayTime}${dateInfoVi} ạ. Quản lý nhà hàng sẽ liên hệ xác nhận lại sớm nhé ạ!\n———\nWe have noted your request to update your reservation${guestInfoEn} to ${displayTime}${dateInfoEn}. Our manager will confirm with you shortly!`;
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',
@@ -454,7 +454,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       const handoffReason = aiResult.functionCall.args?.reason || 'Khách có yêu cầu cần nhân viên hỗ trợ trực tiếp';
       console.log(`🙋‍♂️ Gemini kích hoạt chuyển nhân viên hỗ trợ (${platform}):`, handoffReason);
 
-      const handoffMsg = "Dạ, em đã ghi nhận thông tin và chuyển ngay cho Quản lý nhà hàng kiểm tra, nhân viên sẽ trực tiếp phản hồi cho Anh/Chị sớm nhất nhé ạ! | Thank you for letting us know. I have forwarded your request to our restaurant manager, and our staff will follow up with you directly shortly!";
+      const handoffMsg = "Dạ, em đã ghi nhận thông tin và chuyển ngay cho Quản lý nhà hàng kiểm tra, nhân viên sẽ trực tiếp phản hồi cho Anh/Chị sớm nhất nhé ạ!\n———\nThank you for letting us know. I have forwarded your request to our restaurant manager, and our staff will follow up with you directly shortly!";
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',
@@ -505,7 +505,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
         originalReservation: activeReservation
       });
 
-      const closeMsg = "Dạ, em đã ghi nhận huỷ lịch đặt bàn của anh/chị rồi ạ. Rất tiếc vì chưa có dịp đón tiếp anh/chị hôm nay, L'Entrecôte rất hy vọng sẽ có cơ hội được đón tiếp anh/chị vào một dịp gần nhất nhé ạ! | We have noted your reservation cancellation. We are sorry to miss you today and warmly look forward to welcoming you to L'Entrecôte in the future!";
+      const closeMsg = "Dạ, em đã ghi nhận huỷ lịch đặt bàn của anh/chị rồi ạ. Rất tiếc vì chưa có dịp đón tiếp anh/chị hôm nay, L'Entrecôte rất hy vọng sẽ có cơ hội được đón tiếp anh/chị vào một dịp gần nhất nhé ạ!\n———\nWe have noted your reservation cancellation. We are sorry to miss you today and warmly look forward to welcoming you to L'Entrecôte in the future!";
       await serviceClient.from('bot_messages').insert([{
         conversation_id: conv.id,
         role: 'model',

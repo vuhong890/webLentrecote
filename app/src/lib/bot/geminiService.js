@@ -4,7 +4,7 @@ const BOOKING_TOOL = {
   functionDeclarations: [
     {
       name: "confirm_booking",
-      description: "CHỈ gọi hàm này khi khách muốn ĐẶT BÀN MỚI và ĐÃ CUNG CẤP ĐỦ 5 thông tin bắt buộc (Tên, SĐT, Ngày, Giờ, Số khách) VÀ khách ĐÃ XÁC NHẬN ĐỒNG Ý chốt đặt bàn (nhắn 'đúng', 'ok', 'chuẩn', 'yes', 'confirm', 'chính xác'). Tuyệt đối không tự ý gọi khi khách chưa xác nhận hoặc khi khách muốn đổi lịch đơn cũ.",
+      description: "CHỈ gọi hàm này khi khách muốn ĐẶT BÀN MỚI và ĐÃ CUNG CẤP ĐỦ 5 thông tin bắt buộc (Tên, SĐT, Ngày, Giờ, Số khách) VÀ khách ĐÃ XÁC NHẬN ĐỒNG Ý chốt đặt bàn (nhắn 'XÁC NHẬN', 'CONFIRM', 'đúng', 'ok', 'chuẩn', 'yes', 'chính xác'). Tuyệt đối không tự ý gọi khi khách chưa xác nhận hoặc khi khách muốn đổi lịch đơn cũ.",
       parameters: {
         type: "OBJECT",
         properties: {
@@ -243,7 +243,7 @@ export async function generateChatReply({ history = [], userMessage, customPromp
   const candidate = data.candidates?.[0];
   if (!candidate || !candidate.content?.parts?.length) {
     return {
-      text: "Dạ, em chào anh/chị! Em là lễ tân của nhà hàng L'Entrecôte Social Meating, em có thể giúp gì cho anh/chị hôm nay ạ? | Hello! I am the receptionist at L'Entrecôte Social Meating, how may I assist you today?"
+      text: "Dạ, em chào anh/chị! Em là lễ tân của nhà hàng L'Entrecôte Social Meating, em có thể giúp gì cho anh/chị hôm nay ạ?\n———\nHello! I am the receptionist at L'Entrecôte Social Meating, how may I assist you today?"
     };
   }
 
@@ -259,7 +259,8 @@ export async function generateChatReply({ history = [], userMessage, customPromp
     }
   }
 
-  // Nếu là text thông thường
-  const replyText = candidate.content.parts.map(p => p.text || '').join('\n').trim();
+  // Nếu là text thông thường — chuẩn hóa dấu " | " (nếu AI lỡ dùng) sang xuống dòng "———"
+  let replyText = candidate.content.parts.map(p => p.text || '').join('\n').trim();
+  replyText = replyText.replace(/(?<!\d{2}:\d{2})\s+\|\s+(?=[A-Z])/g, '\n———\n');
   return { text: replyText };
 }

@@ -197,12 +197,7 @@ export async function POST(request) {
         }
         // if (chatId) await sendTelegramMessage(`DEBUG: Đã update thành confirmed. Đang gửi FB...`, chatId);
 
-        const fbConfirmationText = `Nhà hàng đã ghi nhận bàn đặt của anh/chị. Bàn sẽ được giữ trong 15p, sau thời gian này bàn có thể sẽ sắp xếp cho lượt khách khác. Nếu có thay đổi, anh/chị liên hệ lại để được hỗ trợ. Cảm ơn anh/chị\n\n`
-          + `We have noted your reservation. After this period, the table may be released to accommodate other guests. If you have any change, please contact in advance to assist your reservation. We will keep your table for 15 minutes. Thank you.\n`
-          + `---\n`
-          + `Thông tin gửi xe/Parking Information:\n`
-          + `- Xe máy/Scooter: 55 Đông Du (10k/xe) hoặc 63 Đông Du (30k/xe).\n`
-          + `- Xe hơi/Car: 63 Đông Du (25k/hr).`;
+        const fbConfirmationText = `Nhà hàng đã ghi nhận bàn đặt của anh/chị. Bàn sẽ được giữ trong 15p, sau thời gian này bàn có thể sẽ sắp xếp cho lượt khách khác. Nếu có thay đổi, anh/chị liên hệ lại để được hỗ trợ. Cảm ơn anh/chị!\n———\nWe have noted your reservation. We will keep your table for 15 minutes; after this period, the table may be released to accommodate other guests. If you have any changes, please contact us in advance. Thank you!\n———\nThông tin gửi xe/Parking Information:\n- Xe máy/Scooter: 55 Đông Du (10k/xe) hoặc 63 Đông Du (30k/xe).\n- Xe hơi/Car: 63 Đông Du (25k/hr).`;
 
         if (isAutoReply) {
           // CHẾ ĐỘ TỰ ĐỘNG (KHI META ĐÃ DUYỆT API)
