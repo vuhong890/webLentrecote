@@ -11,16 +11,21 @@ export const metadata = {
 };
 
 export default async function Contact() {
-  const { data: pageData } = await supabase
-    .from('page_sections')
-    .select('*')
-    .eq('page', 'contact')
-    .order('sort_order');
+  const [
+    { data: pageData },
+    { data: settingsData }
+  ] = await Promise.all([
+    supabase.from('page_sections').select('*').eq('page', 'contact').order('sort_order'),
+    supabase.from('site_settings').select('key, value')
+  ]);
 
   const ps = {};
   (Array.isArray(pageData) ? pageData : []).forEach(s => { ps[s.section_key] = s; });
 
+  const siteSettings = {};
+  (Array.isArray(settingsData) ? settingsData : []).forEach(s => { siteSettings[s.key] = s.value; });
+
   return (
-    <ContactClient initialPageSections={ps} />
+    <ContactClient initialPageSections={ps} siteSettings={siteSettings} />
   );
 }

@@ -2,7 +2,8 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import styles from './gallery.module.css';
-import { useLanguage } from '@/lib/i18n';
+import { useLanguage, useTranslation } from '@/lib/i18n';
+import { getBranchesConfig } from '@/lib/branches';
 
 const BLUR_PLACEHOLDER = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMyYTFhMGEiLz48L3N2Zz4=';
 
@@ -31,8 +32,11 @@ const filters = [
   { id: 'events', label_en: 'EVENTS', label_vi: 'SỰ KIỆN', label_ja: 'イベント' },
 ];
 
-export default function GalleryClient({ initialImages = [], initialPageSections = {} }) {
+export default function GalleryClient({ initialImages = [], initialPageSections = {}, siteSettings = {} }) {
   const { lang } = useLanguage();
+  const t = useTranslation();
+  const { isBranch2Enabled } = getBranchesConfig(siteSettings);
+  const [activeBranch, setActiveBranch] = useState('all');
   const [activeFilter, setActiveFilter] = useState('all');
   const [lightbox, setLightbox] = useState(null);
   const [visibleCount, setVisibleCount] = useState(12);
@@ -47,9 +51,12 @@ export default function GalleryClient({ initialImages = [], initialPageSections 
 
   const pageSections = initialPageSections;
 
-  const filtered = activeFilter === 'all'
-    ? images
-    : images.filter(img => img.category === activeFilter);
+  const filtered = images.filter(img => {
+    const matchCat = activeFilter === 'all' || img.category === activeFilter;
+    if (!isBranch2Enabled || activeBranch === 'all') return matchCat;
+    const imgBranch = img.branch || 'all';
+    return matchCat && (imgBranch === 'all' || imgBranch === activeBranch);
+  });
 
 
 
@@ -100,6 +107,25 @@ export default function GalleryClient({ initialImages = [], initialPageSections 
       {/* Gallery */}
       <section className={styles.gallerySection}>
         <div className="container">
+          {/* Branch Filter */}
+          {isBranch2Enabled && (
+            <div className={styles.filterBar} style={{ marginBottom: '1rem' }}>
+              {[
+                { id: 'all', label: t('allBranches') },
+                { id: 'branch_1', label: t('branch1Short') },
+                { id: 'branch_2', label: t('branch2Short') },
+              ].map(b => (
+                <button
+                  key={b.id}
+                  className={`${styles.filterBtn} ${activeBranch === b.id ? styles.filterActive : ''}`}
+                  onClick={() => { setActiveBranch(b.id); setVisibleCount(12); }}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Filters */}
           <div className={styles.filterBar}>
             {filters.map(f => (

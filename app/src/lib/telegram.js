@@ -1,6 +1,6 @@
-export async function sendTelegramMessage(text, replyMarkup = null) {
+export async function sendTelegramMessage(text, replyMarkup = null, customChatId = null) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const chatId = customChatId || process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
     console.error('Missing Telegram config');
@@ -31,9 +31,9 @@ export async function sendTelegramMessage(text, replyMarkup = null) {
   }
 }
 
-export async function replyToTelegramMessage(messageId, text) {
+export async function replyToTelegramMessage(messageId, text, customChatId = null) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const chatId = customChatId || process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) return null;
 

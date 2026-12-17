@@ -3,14 +3,17 @@ import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import { useLanguage, useTranslation } from '@/lib/i18n';
+import { getBranchesConfig } from '@/lib/branches';
 import styles from './Footer.module.css';
 
 export default function Footer({ settings = {} }) {
   const pathname = usePathname();
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [sent, setSent] = useState(false);
+  const [activeMapBranch, setActiveMapBranch] = useState('branch_1');
   const { lang } = useLanguage();
   const t = useTranslation();
+  const { branch_1: b1, branch_2: b2, isBranch2Enabled } = getBranchesConfig(settings);
 
   const [loading, setLoading] = useState(false);
 
@@ -51,17 +54,40 @@ export default function Footer({ settings = {} }) {
           <div className={styles.infoColumn}>
             <h3 className={styles.mapTitle}>{lang === 'vi' ? 'ĐỊA CHỈ' : lang === 'ja' ? '所在地' : 'OUR ADDRESS'}</h3>
             <div className={styles.details}>
-              <p>{lang === 'vi' ? 'Tầng 2, Đông Du, Phường Bến Nghé' : lang === 'ja' ? 'サイゴン区ドンユー通り 2階' : 'Level 2, Dong Du, Saigon Ward'}</p>
-              <p>{lang === 'vi' ? 'Thành phố Hồ Chí Minh' : lang === 'ja' ? 'ホーチミン市' : 'Ho Chi Minh City'}</p>
-              <p className={styles.hours}>
-                {t('openDaily')}<br />
-                11:00 - 14:00 | 16:00 - 22:00
-              </p>
-              <p className={styles.hotline}>
-                {t('hotline')}: <a href={`tel:${settings.restaurant_phone?.replace(/\s/g, '') || '+84327157002'}`}>{settings.restaurant_phone || '(+84) 32 7157 002'}</a>
-              </p>
+              {isBranch2Enabled ? (
+                <>
+                  <div className={styles.branchBlock}>
+                    <p className={styles.branchName}>{b1.name}</p>
+                    <p>{b1[`address_${lang}`] || b1.address_en}</p>
+                    <p className={styles.hours}>{b1[`hours_${lang}`] || b1.hours_en}</p>
+                    <p className={styles.hotline}>
+                      {t('hotline')}: <a href={`tel:${b1.phone.replace(/\s/g, '')}`}>{b1.phone}</a>
+                    </p>
+                  </div>
+                  <div className={styles.branchBlock}>
+                    <p className={styles.branchName}>{b2.name}</p>
+                    <p>{b2[`address_${lang}`] || b2.address_en}</p>
+                    <p className={styles.hours}>{b2[`hours_${lang}`] || b2.hours_en}</p>
+                    <p className={styles.hotline}>
+                      {t('hotline')}: <a href={`tel:${b2.phone.replace(/\s/g, '')}`}>{b2.phone}</a>
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>{lang === 'vi' ? 'Tầng 2, Đông Du, Phường Bến Nghé' : lang === 'ja' ? 'サイゴン区ドンユー通り 2階' : 'Level 2, Dong Du, Saigon Ward'}</p>
+                  <p>{lang === 'vi' ? 'Thành phố Hồ Chí Minh' : lang === 'ja' ? 'ホーチミン市' : 'Ho Chi Minh City'}</p>
+                  <p className={styles.hours}>
+                    {t('openDaily')}<br />
+                    11:00 - 14:00 | 16:00 - 22:00
+                  </p>
+                  <p className={styles.hotline}>
+                    {t('hotline')}: <a href={`tel:${b1.phone.replace(/\s/g, '')}`}>{b1.phone}</a>
+                  </p>
+                </>
+              )}
               <p className={styles.emailLine}>
-                Email: <a href={`mailto:${settings.restaurant_email || 'booking@lentrecotevietnam.com'}`}>{settings.restaurant_email || 'booking@lentrecotevietnam.com'}</a>
+                Email: <a href={`mailto:${b1.email}`}>{b1.email}</a>
               </p>
             </div>
 
@@ -182,16 +208,34 @@ export default function Footer({ settings = {} }) {
           {/* Map Column */}
           <div className={styles.mapColumn}>
             <h4 className={styles.mapTitle}>{lang === 'vi' ? 'TÌM CHÚNG TÔI TẠI' : lang === 'ja' ? 'アクセスマップ' : 'FIND US AT'}</h4>
+            {isBranch2Enabled && (
+              <div className={styles.mapTabs}>
+                <button
+                  type="button"
+                  className={`${styles.mapTab} ${activeMapBranch === 'branch_1' ? styles.mapTabActive : ''}`}
+                  onClick={() => setActiveMapBranch('branch_1')}
+                >
+                  {t('branch1Short')}
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.mapTab} ${activeMapBranch === 'branch_2' ? styles.mapTabActive : ''}`}
+                  onClick={() => setActiveMapBranch('branch_2')}
+                >
+                  {t('branch2Short')}
+                </button>
+              </div>
+            )}
             <div className={styles.mapContainer}>
               <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.5!2d106.7041782!3d10.7754419!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752fbba5c3008f%3A0x6f4e96e3aff8d93!2sL%E2%80%99Entrecote%20-%20Social%20Meating!5e0!3m2!1sen!2s"
+                src={activeMapBranch === 'branch_2' && isBranch2Enabled ? b2.map_embed_url : b1.map_embed_url}
                 width="100%"
                 height="280"
                 style={{ border: 0 }}
                 allowFullScreen=""
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                title="L'Entrecôte Location"
+                title={activeMapBranch === 'branch_2' ? b2.name : b1.name}
               ></iframe>
             </div>
           </div>

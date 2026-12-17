@@ -11,16 +11,24 @@ export const metadata = {
 };
 
 export default async function Reservation() {
-  const { data: pageData } = await supabase
-    .from('page_sections')
-    .select('*')
-    .eq('page', 'reservation')
-    .order('sort_order');
+  const [{ data: pageData }, { data: settingsData }] = await Promise.all([
+    supabase
+      .from('page_sections')
+      .select('*')
+      .eq('page', 'reservation')
+      .order('sort_order'),
+    supabase
+      .from('site_settings')
+      .select('key, value'),
+  ]);
 
   const ps = {};
   (Array.isArray(pageData) ? pageData : []).forEach(s => { ps[s.section_key] = s; });
 
+  const settings = {};
+  (Array.isArray(settingsData) ? settingsData : []).forEach(s => { settings[s.key] = s.value; });
+
   return (
-    <ReservationClient initialPageSections={ps} />
+    <ReservationClient initialPageSections={ps} siteSettings={settings} />
   );
 }

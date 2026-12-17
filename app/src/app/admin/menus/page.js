@@ -10,7 +10,8 @@ export default function AdminMenus() {
   const [activeCat, setActiveCat] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editItem, setEditItem] = useState(null);
-  const [form, setForm] = useState({ name_en: '', name_vi: '', name_ja: '', description_en: '', description_vi: '', description_ja: '', price: '', image_url: '', image_vi: '', image_ja: '', badge: '', category_id: '', is_available: true });
+  const [form, setForm] = useState({ name_en: '', name_vi: '', name_ja: '', description_en: '', description_vi: '', description_ja: '', price: '', image_url: '', image_vi: '', image_ja: '', badge: '', category_id: '', is_available: true, branch: 'all' });
+  const [branchFilter, setBranchFilter] = useState('all');
   const [uploading, setUploading] = useState(null);
   const [token, setToken] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState(null);
@@ -50,9 +51,19 @@ export default function AdminMenus() {
   const activeCategoryObj = categories.find(c => c.id === activeCat);
   const isDrinks = activeCategoryObj?.slug === 'drinks';
 
+  const branchLabel = (b) => {
+    if (b === 'branch_1') return 'CN1 (Đông Du)';
+    if (b === 'branch_2') return 'CN2 (Thủ Khoa Huân)';
+    return 'All Branches';
+  };
+
+  const displayedItems = branchFilter === 'all'
+    ? items
+    : items.filter(item => (item.branch || 'all') === 'all' || item.branch === branchFilter);
+
   function openNew() {
     setEditItem(null);
-    setForm({ name_en: '', name_vi: '', name_ja: '', description_en: '', description_vi: '', description_ja: '', price: '', image_url: '', image_vi: '', image_ja: '', badge: '', category_id: activeCat || '', is_available: true });
+    setForm({ name_en: '', name_vi: '', name_ja: '', description_en: '', description_vi: '', description_ja: '', price: '', image_url: '', image_vi: '', image_ja: '', badge: '', category_id: activeCat || '', is_available: true, branch: branchFilter === 'all' ? 'all' : branchFilter });
     setShowForm(true);
   }
 
@@ -71,7 +82,7 @@ export default function AdminMenus() {
       name_en: item.name_en || '', name_vi: item.name_vi || '', name_ja: item.name_ja || '',
       description_en: item.description_en || '', description_vi: item.description_vi || '', description_ja: item.description_ja || '',
       price: item.price, image_url: imageEn, image_vi: imageVi, image_ja: imageJa, badge: item.badge || '',
-      category_id: item.category_id, is_available: item.is_available,
+      category_id: item.category_id, is_available: item.is_available, branch: item.branch || 'all',
     });
     setShowForm(true);
   }
@@ -261,6 +272,20 @@ export default function AdminMenus() {
         </div>
       </div>
 
+      {/* Branch filter */}
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.45)', textTransform: 'uppercase', letterSpacing: '0.1em', marginRight: '0.25rem' }}>Branch:</span>
+        {[
+          { key: 'all', label: 'All Branches' },
+          { key: 'branch_1', label: 'CN1 - Đông Du' },
+          { key: 'branch_2', label: 'CN2 - Thủ Khoa Huân' },
+        ].map(b => (
+          <button key={b.key} style={{ ...s.catBtn, ...(branchFilter === b.key ? { background: 'rgba(240,199,94,0.2)', color: '#F0C75E', border: '1px solid #F0C75E' } : {}) }} onClick={() => setBranchFilter(b.key)}>
+            {b.label}
+          </button>
+        ))}
+      </div>
+
       {/* Category filter */}
       <div style={s.catBar}>
         {categories.map(cat => (
@@ -279,6 +304,7 @@ export default function AdminMenus() {
               <th style={s.th}>Name (EN)</th>
               <th style={s.th}>Name (VI)</th>
               <th style={s.th}>Name (JA)</th>
+              <th style={s.th}>Branch</th>
               <th style={s.th}>Price</th>
               <th style={s.th}>Badge</th>
               <th style={s.th}>Status</th>
@@ -286,12 +312,13 @@ export default function AdminMenus() {
             </tr>
           </thead>
           <tbody>
-            {items.map(item => (
+            {displayedItems.map(item => (
               <tr key={item.id}>
                 <td style={s.td}>{item.image_url ? <Image src={item.image_url} width={50} height={50} style={s.img} alt="" /> : <div style={{ ...s.img, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🥩</div>}</td>
                 <td style={s.td}>{item.name_en}</td>
                 <td style={s.td}>{item.name_vi}</td>
                 <td style={s.td}>{item.name_ja || <span style={{ color: 'rgba(255,255,255,0.3)' }}>-</span>}</td>
+                <td style={s.td}><span style={{ ...s.badge, background: item.branch === 'branch_2' ? 'rgba(96,165,250,0.15)' : item.branch === 'branch_1' ? 'rgba(34,197,94,0.15)' : 'rgba(255,255,255,0.08)', color: item.branch === 'branch_2' ? '#60a5fa' : item.branch === 'branch_1' ? '#22c55e' : 'rgba(255,255,255,0.7)' }}>{branchLabel(item.branch)}</span></td>
                 <td style={{ ...s.td, ...s.price }}>{Number(item.price).toLocaleString()}₫</td>
                 <td style={s.td}>{item.badge && <span style={s.badge}>{item.badge}</span>}</td>
                 <td style={s.td}><span style={item.is_available ? s.avail : s.unavail}>{item.is_available ? '● Active' : '● Hidden'}</span></td>
@@ -303,7 +330,7 @@ export default function AdminMenus() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan={8} style={{ ...s.td, color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>No items in this category</td></tr>}
+            {displayedItems.length === 0 && <tr><td colSpan={9} style={{ ...s.td, color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>No items in this category</td></tr>}
           </tbody>
         </table>
       ) : (
@@ -311,6 +338,7 @@ export default function AdminMenus() {
           <thead>
             <tr>
               <th style={s.th}>Page #</th>
+              <th style={s.th}>Branch</th>
               <th style={s.th}>Image (EN)</th>
               <th style={s.th}>Image (VI)</th>
               <th style={s.th}>Image (JA)</th>
@@ -319,7 +347,7 @@ export default function AdminMenus() {
             </tr>
           </thead>
           <tbody>
-            {items.map((item, index) => {
+            {displayedItems.map((item, index) => {
               const parts = (item.image_url || '').split('|');
               const imgEn = parts[0];
               const imgVi = parts[1] || '';
@@ -327,13 +355,14 @@ export default function AdminMenus() {
               return (
                 <tr key={item.id}>
                   <td style={s.td}>Page {index + 1}</td>
+                  <td style={s.td}><span style={{ ...s.badge, background: item.branch === 'branch_2' ? 'rgba(96,165,250,0.15)' : item.branch === 'branch_1' ? 'rgba(34,197,94,0.15)' : 'rgba(255,255,255,0.08)', color: item.branch === 'branch_2' ? '#60a5fa' : item.branch === 'branch_1' ? '#22c55e' : 'rgba(255,255,255,0.7)' }}>{branchLabel(item.branch)}</span></td>
                   <td style={s.td}>{imgEn ? <Image src={imgEn} width={50} height={70} style={{width: 50, height: 70, objectFit: 'cover'}} alt="EN" /> : '-'}</td>
                   <td style={s.td}>{imgVi ? <Image src={imgVi} width={50} height={70} style={{width: 50, height: 70, objectFit: 'cover'}} alt="VI" /> : '-'}</td>
                   <td style={s.td}>{imgJa ? <Image src={imgJa} width={50} height={70} style={{width: 50, height: 70, objectFit: 'cover'}} alt="JA" /> : '-'}</td>
                   <td style={s.td}>
                     <div style={{ display: 'flex', gap: '0.25rem' }}>
                       <button disabled={index === 0} onClick={() => swapItemOrder(index, -1)} style={{ padding: '0.2rem 0.5rem', cursor: index === 0 ? 'not-allowed' : 'pointer', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', opacity: index === 0 ? 0.3 : 1 }}>↑</button>
-                      <button disabled={index === items.length - 1} onClick={() => swapItemOrder(index, 1)} style={{ padding: '0.2rem 0.5rem', cursor: index === items.length - 1 ? 'not-allowed' : 'pointer', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', opacity: index === items.length - 1 ? 0.3 : 1 }}>↓</button>
+                      <button disabled={index === displayedItems.length - 1} onClick={() => swapItemOrder(index, 1)} style={{ padding: '0.2rem 0.5rem', cursor: index === displayedItems.length - 1 ? 'not-allowed' : 'pointer', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', opacity: index === displayedItems.length - 1 ? 0.3 : 1 }}>↓</button>
                     </div>
                   </td>
                   <td style={s.td}>
@@ -345,7 +374,7 @@ export default function AdminMenus() {
                 </tr>
               );
             })}
-            {items.length === 0 && <tr><td colSpan={6} style={{ ...s.td, color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>No images uploaded yet</td></tr>}
+            {displayedItems.length === 0 && <tr><td colSpan={7} style={{ ...s.td, color: 'rgba(255,255,255,0.4)', textAlign: 'center' }}>No images uploaded yet</td></tr>}
           </tbody>
         </table>
       )}
@@ -397,12 +426,22 @@ export default function AdminMenus() {
                   </div>
                 </div>
 
-                <div style={s.field}>
-                  <label style={s.label}>Category</label>
-                  <select style={s.input} value={form.category_id} onChange={e => setForm({ ...form, category_id: e.target.value })}>
-                    <option value="">Select...</option>
-                    {categories.map(c => <option key={c.id} value={c.id}>{c.name_en}</option>)}
-                  </select>
+                <div style={s.row}>
+                  <div style={s.field}>
+                    <label style={s.label}>Category</label>
+                    <select style={s.input} value={form.category_id} onChange={e => setForm({ ...form, category_id: e.target.value })}>
+                      <option value="">Select...</option>
+                      {categories.map(c => <option key={c.id} value={c.id}>{c.name_en}</option>)}
+                    </select>
+                  </div>
+                  <div style={s.field}>
+                    <label style={s.label}>Branch / Chi nhánh</label>
+                    <select style={s.input} value={form.branch || 'all'} onChange={e => setForm({ ...form, branch: e.target.value })}>
+                      <option value="all">All Branches (Cả 2 chi nhánh)</option>
+                      <option value="branch_1">CN1 - Social Meating (Đông Du)</option>
+                      <option value="branch_2">CN2 - Woodfired Meatery (Thủ Khoa Huân)</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div style={s.field}>
@@ -426,6 +465,15 @@ export default function AdminMenus() {
                   Upload images for this menu page. You can upload an English version and a Vietnamese version.<br/>
                   If you only upload one, it will be shown for both languages.
                 </p>
+
+                <div style={s.field}>
+                  <label style={s.label}>Branch / Chi nhánh</label>
+                  <select style={s.input} value={form.branch || 'all'} onChange={e => setForm({ ...form, branch: e.target.value })}>
+                    <option value="all">All Branches (Cả 2 chi nhánh)</option>
+                    <option value="branch_1">CN1 - Social Meating (Đông Du)</option>
+                    <option value="branch_2">CN2 - Woodfired Meatery (Thủ Khoa Huân)</option>
+                  </select>
+                </div>
 
                 <div style={s.row}>
                   <div style={{...s.field, background: 'rgba(255,255,255,0.03)', padding: '1rem', borderRadius: '8px', position: 'relative'}}>

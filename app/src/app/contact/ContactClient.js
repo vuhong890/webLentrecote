@@ -3,18 +3,21 @@ import { useState } from 'react';
 import Image from 'next/image';
 import styles from './contact.module.css';
 import { useLanguage, useTranslation } from '@/lib/i18n';
+import { getBranchesConfig } from '@/lib/branches';
 
 const BLUR_PLACEHOLDER = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMyYTFhMGEiLz48L3N2Zz4=';
 
-export default function ContactClient({ initialPageSections = {} }) {
+export default function ContactClient({ initialPageSections = {}, siteSettings = {} }) {
   const [formData, setFormData] = useState({
     name: '', email: '', subject: '', message: ''
   });
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [activeMapBranch, setActiveMapBranch] = useState('branch_1');
   const { lang } = useLanguage();
   const t = useTranslation();
   const pageSections = initialPageSections;
+  const { branch_1: b1, branch_2: b2, isBranch2Enabled } = getBranchesConfig(siteSettings);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -89,49 +92,103 @@ export default function ContactClient({ initialPageSections = {} }) {
               <h2>{tm(details, 'label', lang === 'vi' ? 'Vị Trí Của Chúng Tôi' : lang === 'ja' ? '所在地・アクセス' : 'Our Location')}</h2>
               <div className={styles.goldDivider}></div>
 
-              <div className={styles.infoBlock}>
-                <h4>📍 {tf(details, 'title', "L'Entrecôte Saigon")}</h4>
-                {tf(details, 'content') ? (
-                  <div className={`${styles.contactRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(details, 'content') }} />
-                ) : (
-                  <div dangerouslySetInnerHTML={{ __html: lang === 'vi' 
-                    ? "<p>L'Entrecôte Social Meating</p><p>Tầng 2, Đồng Du</p><p>Phường Sài Gòn, TP. Hồ Chí Minh</p>" 
-                    : lang === 'ja'
-                    ? "<p>L'Entrecôte Social Meating</p><p>サイゴン区ドンユー通り 2階</p><p>ホーチミン市</p>"
-                    : "<p>L'Entrecôte Social Meating</p><p>Level 2, Dong Du</p><p>Saigon Ward, Ho Chi Minh City</p>" 
-                  }}></div>
-                )}
-              </div>
+              {isBranch2Enabled ? (
+                <>
+                  {/* Branch 1 */}
+                  <div className={styles.branchGroup}>
+                    <div className={styles.infoBlock}>
+                      <h4>📍 {b1.name}</h4>
+                      <p>{b1[`address_${lang}`] || b1.address_en}</p>
+                    </div>
 
-              <div className={styles.infoBlock}>
-                <h4>⏰ {tf(hoursSection, 'title', t('openingHours'))}</h4>
-                {tf(hoursSection, 'content') ? (
-                  <div className={`${styles.contactRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(hoursSection, 'content') }} />
-                ) : (
-                  <>
-                    <p>{t('openDaily')}</p>
-                    <p>11:00 - 14:00 | 16:00 - 22:00</p>
-                  </>
-                )}
-              </div>
+                    <div className={styles.infoBlock}>
+                      <h4>⏰ {t('openingHours')}</h4>
+                      <p>{t('openDaily')}</p>
+                      <p>11:00 – 14:00 | 16:00 – 22:00</p>
+                    </div>
 
-              <div className={styles.infoBlock}>
-                <h4>📞 {tf(hotlineSection, 'title', t('hotline'))}</h4>
-                {tf(hotlineSection, 'content') ? (
-                  <div className={`${styles.contactRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(hotlineSection, 'content') }} />
-                ) : (
-                  <p><a href="tel:+84327157002">(+84) 32 7157 002</a></p>
-                )}
-              </div>
+                    <div className={styles.infoBlock}>
+                      <h4>📞 {t('hotline')}</h4>
+                      <p><a href={`tel:${b1.phone.replace(/[^+\d]/g, '')}`}>{b1.phone}</a></p>
+                    </div>
+                  </div>
 
-              <div className={styles.infoBlock}>
-                <h4>📧 {tf(emailSection, 'title', t('email'))}</h4>
-                {tf(emailSection, 'content') ? (
-                  <div className={`${styles.contactRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(emailSection, 'content') }} />
-                ) : (
-                  <p><a href="mailto:booking@lentrecotevietnam.com">booking@lentrecotevietnam.com</a></p>
-                )}
-              </div>
+                  <div className={styles.branchDivider}></div>
+
+                  {/* Branch 2 */}
+                  <div className={styles.branchGroup}>
+                    <div className={styles.infoBlock}>
+                      <h4>📍 {b2.name}</h4>
+                      <p>{b2[`address_${lang}`] || b2.address_en}</p>
+                    </div>
+
+                    <div className={styles.infoBlock}>
+                      <h4>⏰ {t('openingHours')}</h4>
+                      {(b2[`hours_${lang}`] || b2.hours_en).split('|').map((line, idx) => (
+                        <p key={idx}>{line.trim()}</p>
+                      ))}
+                    </div>
+
+                    <div className={styles.infoBlock}>
+                      <h4>📞 {t('hotline')}</h4>
+                      <p><a href={`tel:${b2.phone.replace(/[^+\d]/g, '')}`}>{b2.phone}</a></p>
+                    </div>
+                  </div>
+
+                  <div className={styles.branchDivider}></div>
+
+                  <div className={styles.infoBlock}>
+                    <h4>📧 {tf(emailSection, 'title', t('email'))}</h4>
+                    <p><a href={`mailto:${b1.email}`}>{b1.email}</a></p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className={styles.infoBlock}>
+                    <h4>📍 {tf(details, 'title', "L'Entrecôte Saigon")}</h4>
+                    {tf(details, 'content') ? (
+                      <div className={`${styles.contactRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(details, 'content') }} />
+                    ) : (
+                      <div dangerouslySetInnerHTML={{ __html: lang === 'vi' 
+                        ? "<p>L'Entrecôte Social Meating</p><p>Tầng 2, Đồng Du</p><p>Phường Sài Gòn, TP. Hồ Chí Minh</p>" 
+                        : lang === 'ja'
+                        ? "<p>L'Entrecôte Social Meating</p><p>サイゴン区ドンユー通り 2階</p><p>ホーチミン市</p>"
+                        : "<p>L'Entrecôte Social Meating</p><p>Level 2, Dong Du</p><p>Saigon Ward, Ho Chi Minh City</p>" 
+                      }}></div>
+                    )}
+                  </div>
+
+                  <div className={styles.infoBlock}>
+                    <h4>⏰ {tf(hoursSection, 'title', t('openingHours'))}</h4>
+                    {tf(hoursSection, 'content') ? (
+                      <div className={`${styles.contactRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(hoursSection, 'content') }} />
+                    ) : (
+                      <>
+                        <p>{t('openDaily')}</p>
+                        <p>11:00 - 14:00 | 16:00 - 22:00</p>
+                      </>
+                    )}
+                  </div>
+
+                  <div className={styles.infoBlock}>
+                    <h4>📞 {tf(hotlineSection, 'title', t('hotline'))}</h4>
+                    {tf(hotlineSection, 'content') ? (
+                      <div className={`${styles.contactRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(hotlineSection, 'content') }} />
+                    ) : (
+                      <p><a href="tel:+84327157002">(+84) 32 7157 002</a></p>
+                    )}
+                  </div>
+
+                  <div className={styles.infoBlock}>
+                    <h4>📧 {tf(emailSection, 'title', t('email'))}</h4>
+                    {tf(emailSection, 'content') ? (
+                      <div className={`${styles.contactRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(emailSection, 'content') }} />
+                    ) : (
+                      <p><a href="mailto:booking@lentrecotevietnam.com">booking@lentrecotevietnam.com</a></p>
+                    )}
+                  </div>
+                </>
+              )}
 
               <div className={styles.socialLinks}>
                 <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className={styles.socialBtn}>
@@ -155,16 +212,34 @@ export default function ContactClient({ initialPageSections = {} }) {
               </div>
 
               {/* Map */}
+              {isBranch2Enabled && (
+                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => setActiveMapBranch('branch_1')}
+                    style={{ flex: 1, padding: '0.5rem', fontWeight: 700, cursor: 'pointer', border: '1px solid var(--color-gold)', background: activeMapBranch === 'branch_1' ? 'var(--color-gold)' : 'transparent', color: activeMapBranch === 'branch_1' ? '#1a1a1a' : 'inherit' }}
+                  >
+                    {t('branch1Short')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveMapBranch('branch_2')}
+                    style={{ flex: 1, padding: '0.5rem', fontWeight: 700, cursor: 'pointer', border: '1px solid var(--color-gold)', background: activeMapBranch === 'branch_2' ? 'var(--color-gold)' : 'transparent', color: activeMapBranch === 'branch_2' ? '#1a1a1a' : 'inherit' }}
+                  >
+                    {t('branch2Short')}
+                  </button>
+                </div>
+              )}
               <div className={styles.mapWrap}>
                 <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3919.5!2d106.7041782!3d10.7754419!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x31752fbba5c3008f%3A0x6f4e96e3aff8d93!2sL%E2%80%99Entrecote%20-%20Social%20Meating!5e0!3m2!1sen!2s"
+                  src={activeMapBranch === 'branch_2' && isBranch2Enabled ? b2.map_embed_url : b1.map_embed_url}
                   width="100%"
                   height="250"
                   style={{ border: 0 }}
                   allowFullScreen=""
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
-                  title="L'Entrecôte Location"
+                  title={activeMapBranch === 'branch_2' ? b2.name : b1.name}
                 ></iframe>
               </div>
             </div>

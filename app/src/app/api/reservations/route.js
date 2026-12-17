@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { sendEmail } from '@/lib/email';
 import { sendTelegramMessage } from '@/lib/telegram';
+import { normalizeBranchKey, getBranchInfo, resolveTelegramChatId, BRANCH_KEYS } from '@/lib/branches';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,6 +32,7 @@ export async function GET(request) {
 
   const { searchParams } = new URL(request.url);
   const status = searchParams.get('status');
+  const branch = searchParams.get('branch');
   const search = searchParams.get('search');
   const date = searchParams.get('date');
   const page = parseInt(searchParams.get('page') || '1', 10);
@@ -47,6 +49,11 @@ export async function GET(request) {
     .range(start, end);
 
   if (status && status !== 'all') query = query.eq('status', status);
+  if (branch === BRANCH_KEYS.BRANCH_2) {
+    query = query.eq('branch', BRANCH_KEYS.BRANCH_2);
+  } else if (branch === BRANCH_KEYS.BRANCH_1) {
+    query = query.neq('branch', BRANCH_KEYS.BRANCH_2);
+  }
   if (date) query = query.eq('date', date);
   if (search) query = query.or(`full_name.ilike.%${search}%,phone.ilike.%${search}%,email.ilike.%${search}%`);
 
@@ -58,6 +65,7 @@ export async function GET(request) {
 // POST create reservation (public)
 export async function POST(request) {
   const body = await request.json();
+  const normalizedBranch = normalizeBranchKey(body.branch);
 
   const { data, error } = await serviceClient
     .from('reservations')
@@ -68,7 +76,7 @@ export async function POST(request) {
       guests: body.guests || 2,
       date: body.date,
       time: body.time,
-      branch: body.branch || '',
+      branch: normalizedBranch,
       note: body.note || '',
       status: 'pending',
     })
@@ -84,6 +92,7 @@ export async function POST(request) {
     if (settingsData) {
       settingsData.forEach(s => settings[s.key] = s.value);
     }
+    const branchInfo = getBranchInfo(normalizedBranch, settings);
     
     // Send Telegram Notification FIRST (because SMTP email can hang on Vercel)
     const createdDate = new Date(data.created_at);
@@ -93,6 +102,7 @@ export async function POST(request) {
     const IS_TELE_TEST = settings.telegram_test_mode === 'true';
     const teleTestPrefix = IS_TELE_TEST ? '[TEST MODE] ' : '';
     const text = `${teleTestPrefix}<b>Thông tin đặt bàn</b>
+📍 Chi nhánh: <b>${branchInfo.name} (${branchInfo.shortName})</b>
 Tên: ${data.full_name}
 SĐT: ${data.phone}
 Email: ${data.email || 'Không có'}
@@ -111,7 +121,8 @@ Ghi chú (Sinh nhật, ...): ${data.note || 'Không có'}
       ]
     };
     
-    await sendTelegramMessage(text, replyMarkup);
+    const targetChatId = resolveTelegramChatId(normalizedBranch, settings, { isTestMode: IS_TELE_TEST });
+    await sendTelegramMessage(text, replyMarkup, targetChatId);
 
     const IS_EMAIL_TEST = settings.email_test_mode === 'true';
     const notificationEmail = IS_EMAIL_TEST ? settings.test_email : settings.notification_email;
@@ -119,13 +130,17 @@ Ghi chú (Sinh nhật, ...): ${data.note || 'Không có'}
     const testModeWarning = IS_EMAIL_TEST ? '<div style="background-color: #fff1f0; border: 1px solid #ffa39e; padding: 10px; margin-bottom: 20px; color: #cf1322; border-radius: 4px;"><strong>⚠️ LƯU Ý:</strong> Đây là email gửi thử nghiệm (Test Mode). Khách hàng không có thật.</div>' : '';
 
     if (notificationEmail) {
-      const subject = `${testModePrefix}[L'Entrecôte] Đặt bàn mới: ${body.full_name} (${body.date})`;
+      const subject = `${testModePrefix}[${branchInfo.code} - L'Entrecôte] Đặt bàn mới: ${body.full_name} (${body.date})`;
       const html = `
         <div style="font-family: Arial, sans-serif; padding: 20px; border: 1px solid #eee; border-radius: 8px; max-width: 600px;">
           ${testModeWarning}
           <h2 style="color: #333; border-bottom: 2px solid #F0C75E; padding-bottom: 10px;">Có Khách Đặt Bàn Mới</h2>
           
           <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+            <tr>
+              <td style="padding: 10px; border-bottom: 1px solid #eee; width: 140px;"><strong>Chi nhánh:</strong></td>
+              <td style="padding: 10px; border-bottom: 1px solid #eee;"><strong>${branchInfo.name} (${branchInfo.shortName})</strong></td>
+            </tr>
             <tr>
               <td style="padding: 10px; border-bottom: 1px solid #eee; width: 140px;"><strong>Tên khách hàng:</strong></td>
               <td style="padding: 10px; border-bottom: 1px solid #eee;">${body.full_name}</td>

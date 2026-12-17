@@ -75,6 +75,10 @@ const translations = {
     dressCode: 'DRESS CODE',
     smartCasual: 'Smart Casual',
     location: 'LOCATION',
+    selectBranch: 'Select Branch',
+    allBranches: 'All Branches',
+    branch1Short: 'Branch 1 · Dong Du',
+    branch2Short: 'Branch 2 · Thu Khoa Huan',
   },
   vi: {
     home: 'Trang chủ', heritage: 'Di sản', menus: 'Thực đơn', reservation: 'Đặt bàn',
@@ -125,6 +129,10 @@ const translations = {
     dressCode: 'TRANG PHỤC',
     smartCasual: 'Lịch sự, Thoải mái',
     location: 'ĐỊA CHỈ',
+    selectBranch: 'Chọn Chi Nhánh',
+    allBranches: 'Tất Cả Chi Nhánh',
+    branch1Short: 'Chi nhánh 1 · Đông Du',
+    branch2Short: 'Chi nhánh 2 · Thủ Khoa Huân',
   },
   ja: {
     home: 'ホーム', heritage: '伝統と歴史', menus: 'メニュー', reservation: 'ご予約',
@@ -175,6 +183,10 @@ const translations = {
     dressCode: 'ドレスコード',
     smartCasual: 'スマートカジュアル',
     location: '所在地',
+    selectBranch: '店舗を選択',
+    allBranches: 'すべての店舗',
+    branch1Short: '1号店・ドンユー通り',
+    branch2Short: '2号店・トゥコアフアン通り',
   },
 };
 

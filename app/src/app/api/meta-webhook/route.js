@@ -2,6 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { generateChatReply } from '@/lib/bot/geminiService';
 import { handleConfirmBooking, handleRescheduleBooking, handleCancelBooking, formatDateForSheet } from '@/lib/bot/bookingHandler';
+import { getBranchInfo, resolveTelegramChatId, resolveGoogleSheetUrl } from '@/lib/branches';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -93,21 +94,17 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
 
     let botCustomPrompt = '';
     let isTestMode = false;
-    let sheetUrl = null;
-    let teleChatId = process.env.TELEGRAM_CHAT_ID;
+    let isMultiBranch = false;
+    const settings = {};
 
     // 0. Kiểm tra Cài đặt Site Settings (Bật/Tắt Bot & Chế độ Test Whitelist)
     try {
       const { data: settingsData } = await serviceClient.from('site_settings').select('key, value');
       if (settingsData) {
-        const settings = {};
         settingsData.forEach(s => settings[s.key] = s.value);
         botCustomPrompt = settings.bot_system_prompt || '';
         isTestMode = settings.facebook_test_mode === 'true';
-        sheetUrl = isTestMode ? settings.test_google_sheet_url : settings.google_sheet_url;
-        if (isTestMode && settings.facebook_test_chat_id) {
-          teleChatId = settings.facebook_test_chat_id;
-        }
+        isMultiBranch = settings.branch2_enabled === 'true';
 
         // Lấy token Instagram từ DB nếu có
         if (isInstagram && settings.instagram_access_token) {
@@ -213,6 +210,9 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       .limit(1);
 
     const activeReservation = activeReservations?.[0] || null;
+    const resBranchInfo = getBranchInfo(activeReservation?.branch, settings);
+    const teleChatId = resolveTelegramChatId(activeReservation?.branch, settings, { isTestMode, isFbBot: true });
+    const sheetUrl = resolveGoogleSheetUrl(activeReservation?.branch, settings, { isTestMode });
 
     // XỬ LÝ KỊCH BẢN B: Khách đồng ý với đề xuất đổi giờ từ nhà hàng (reschedule_proposed)
     if (activeReservation && activeReservation.status === 'reschedule_proposed') {
@@ -251,6 +251,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
         if (botToken && teleChatId) {
           try {
             const teleMsg = `✅ <b>KHÁCH ĐÃ ĐỒNG Ý ĐỔI SANG ${escapeHtml(proposedTime)}</b>\n\n` +
+              `📍 <b>Chi nhánh:</b> ${escapeHtml(resBranchInfo.name)} (${escapeHtml(resBranchInfo.shortName)})\n` +
               `👤 <b>Khách hàng:</b> ${escapeHtml(activeReservation.full_name)}\n` +
               `📞 <b>Số điện thoại:</b> ${escapeHtml(activeReservation.phone || 'N/A')}\n` +
               `📅 <b>Ngày:</b> ${formatDateForSheet(activeReservation.date)}\n` +
@@ -324,6 +325,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
         if (botToken && teleChatId) {
           try {
             const teleMsg = `❌ <b>KHÁCH TỪ CHỐI GIỜ ĐỀ XUẤT ➔ ĐÃ HUỶ YÊU CẦU ĐẶT BÀN</b>\n\n` +
+              `📍 <b>Chi nhánh:</b> ${escapeHtml(resBranchInfo.name)} (${escapeHtml(resBranchInfo.shortName)})\n` +
               `👤 <b>Khách hàng:</b> ${escapeHtml(activeReservation.full_name)}\n` +
               `📞 <b>Số điện thoại:</b> ${escapeHtml(activeReservation.phone || 'N/A')}\n` +
               `📅 <b>Ngày:</b> ${formatDateForSheet(activeReservation.date)}\n` +
@@ -377,6 +379,7 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
 # THÔNG TIN ĐƠN ĐẶT BÀN HIỆN CÓ CỦA KHÁCH:
 - Khách hàng ĐÃ CÓ đơn đặt bàn trong hệ thống:
   + Mã đơn (reservation_id): "${activeReservation.id}"
+  + Chi nhánh: "${resBranchInfo.name} (${resBranchInfo.shortName})"
   + Tên khách: "${activeReservation.full_name}"
   + Số điện thoại: "${activeReservation.phone}"
   + Ngày đặt: "${formatDateForSheet(activeReservation.date)}"
@@ -401,7 +404,8 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       history, 
       userMessage: combinedText, 
       customPrompt: botCustomPrompt,
-      activeReservationContext
+      activeReservationContext,
+      isMultiBranch
     });
 
     // 6. Xử lý kết quả trả về

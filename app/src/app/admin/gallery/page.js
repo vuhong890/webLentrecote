@@ -9,7 +9,8 @@ export default function AdminGallery() {
   const [token, setToken] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ title_en: '', title_vi: '', category: 'food', image_url: '' });
+  const [form, setForm] = useState({ title_en: '', title_vi: '', category: 'food', branch: 'all', image_url: '' });
+  const [branchFilter, setBranchFilter] = useState('all');
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -91,7 +92,7 @@ export default function AdminGallery() {
 
   function openAdd() {
     setEditing(null);
-    setForm({ title_en: '', title_vi: '', category: 'food', image_url: '' });
+    setForm({ title_en: '', title_vi: '', category: 'food', branch: branchFilter === 'all' ? 'all' : branchFilter, image_url: '' });
     setShowForm(true);
   }
 
@@ -101,6 +102,7 @@ export default function AdminGallery() {
       title_en: img.title_en || '',
       title_vi: img.title_vi || '',
       category: img.category || 'food',
+      branch: img.branch || 'all',
       image_url: img.image_url || ''
     });
     setShowForm(true);
@@ -203,6 +205,16 @@ export default function AdminGallery() {
     deleteModalBtn: { width: '100%', padding: '0.6rem', background: 'rgba(192,57,43,0.15)', border: '1px solid rgba(192,57,43,0.3)', color: '#ef4444', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.05em', marginTop: '1rem' },
   };
 
+  const branchLabel = (b) => {
+    if (b === 'branch_1') return 'CN1 • Đông Du';
+    if (b === 'branch_2') return 'CN2 • Thủ Khoa Huân';
+    return 'All Branches';
+  };
+
+  const displayedImages = branchFilter === 'all'
+    ? images
+    : images.filter(img => (img.branch || 'all') === 'all' || img.branch === branchFilter);
+
   return (
     <div>
       <div style={s.header}>
@@ -210,8 +222,34 @@ export default function AdminGallery() {
         <button type="button" style={s.addBtn} onClick={openAdd}>+ ADD IMAGE</button>
       </div>
 
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+        {[
+          { key: 'all', label: 'All Branches' },
+          { key: 'branch_1', label: 'CN1 - Đông Du' },
+          { key: 'branch_2', label: 'CN2 - Thủ Khoa Huân' },
+        ].map(b => (
+          <button
+            key={b.key}
+            type="button"
+            onClick={() => setBranchFilter(b.key)}
+            style={{
+              padding: '0.45rem 0.9rem',
+              background: branchFilter === b.key ? 'rgba(240,199,94,0.2)' : '#1a1a1a',
+              border: branchFilter === b.key ? '1px solid #F0C75E' : '1px solid rgba(255,255,255,0.1)',
+              color: branchFilter === b.key ? '#F0C75E' : 'rgba(255,255,255,0.6)',
+              fontSize: '0.75rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              textTransform: 'uppercase',
+            }}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+
       <div style={s.grid}>
-        {images.map(img => (
+        {displayedImages.map(img => (
           <div key={img.id} style={s.card} onClick={() => openEdit(img)}>
             {img.image_url ? (
               <Image src={img.image_url} width={400} height={300} style={s.cardImg} alt={img.title_en || ''} />
@@ -219,7 +257,12 @@ export default function AdminGallery() {
               <div style={{ ...s.cardImg, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#2a2a2a', color: '#666', fontSize: '0.8rem' }}>No image</div>
             )}
             <div style={s.cardBody}>
-              <div style={s.cardCat}>{img.category}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={s.cardCat}>{img.category}</div>
+                <span style={{ fontSize: '0.62rem', color: img.branch === 'branch_2' ? '#60a5fa' : img.branch === 'branch_1' ? '#22c55e' : 'rgba(255,255,255,0.45)', fontWeight: 700 }}>
+                  {branchLabel(img.branch)}
+                </span>
+              </div>
             </div>
           </div>
         ))}
@@ -238,6 +281,15 @@ export default function AdminGallery() {
                 <option value="food">Food</option>
                 <option value="ambiance">Ambiance</option>
                 <option value="events">Events</option>
+              </select>
+            </div>
+
+            <div style={s.field}>
+              <label style={s.label}>Branch / Chi nhánh</label>
+              <select style={s.input} value={form.branch || 'all'} onChange={function(e) { setForm({ ...form, branch: e.target.value }); }}>
+                <option value="all">All Branches (Cả 2 chi nhánh)</option>
+                <option value="branch_1">CN1 - Social Meating (Đông Du)</option>
+                <option value="branch_2">CN2 - Woodfired Meatery (Thủ Khoa Huân)</option>
               </select>
             </div>
 

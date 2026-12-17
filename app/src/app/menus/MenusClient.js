@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import styles from './menus.module.css';
-import { useLanguage } from '@/lib/i18n';
+import { useLanguage, useTranslation } from '@/lib/i18n';
+import { getBranchesConfig } from '@/lib/branches';
 
 
 function formatPrice(price) {
@@ -19,29 +20,37 @@ function getEmoji(slug) {
   return '🥩';
 }
 
-export default function MenusClient({ initialCategories = [], allMenuItems = [], pageSections = {} }) {
+export default function MenusClient({ initialCategories = [], allMenuItems = [], pageSections = {}, siteSettings = {} }) {
   const [activeSlug, setActiveSlug] = useState('small-bites');
+  const [activeBranch, setActiveBranch] = useState('branch_1');
   const [items, setItems] = useState([]);
   const [dbLoaded, setDbLoaded] = useState(true);
 
   const { lang } = useLanguage();
+  const t = useTranslation();
+  const { branch_1: b1, branch_2: b2, isBranch2Enabled } = getBranchesConfig(siteSettings);
   const categories = initialCategories;
 
   const tf = (obj, field) => obj ? obj[`${field}_${lang}`] || obj[`${field}_en`] || '' : '';
   const tm = (obj, key) => obj?.metadata ? obj.metadata[`${key}_${lang}`] || obj.metadata[`${key}_en`] || '' : '';
 
-  // Load items when category changes
+  // Load items when category or branch changes
   useEffect(() => {
     const cat = categories.find(c => c.slug === activeSlug);
     if (cat) {
-      const catItems = allMenuItems.filter(item => item.category_id === cat.id);
+      const catItems = allMenuItems.filter(item => {
+        if (item.category_id !== cat.id) return false;
+        if (!isBranch2Enabled) return true;
+        const itemBranch = item.branch || 'all';
+        return itemBranch === 'all' || itemBranch === activeBranch;
+      });
       setItems(catItems);
       setDbLoaded(true);
     } else {
       setItems([]);
       setDbLoaded(true);
     }
-  }, [activeSlug, categories, allMenuItems]);
+  }, [activeSlug, activeBranch, isBranch2Enabled, categories, allMenuItems]);
 
   const displayCategories = categories.length > 0 ? categories : [
     { slug: 'small-bites', name_en: 'SMALL BITES', name_vi: 'KHAI VỊ NHỎ', name_ja: 'スモールバイト' },
@@ -91,6 +100,38 @@ export default function MenusClient({ initialCategories = [], allMenuItems = [],
       {/* Menu Content */}
       <section className={styles.menuSection}>
         <div className="container">
+          {/* Branch Switcher */}
+          {isBranch2Enabled && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.75rem', marginBottom: '1.75rem', flexWrap: 'wrap' }}>
+              {[
+                { key: 'branch_1', title: b1.name, sub: b1.shortName },
+                { key: 'branch_2', title: b2.name, sub: b2.shortName },
+              ].map((br) => {
+                const isActive = activeBranch === br.key;
+                return (
+                  <button
+                    key={br.key}
+                    type="button"
+                    onClick={() => setActiveBranch(br.key)}
+                    style={{
+                      padding: '0.75rem 1.5rem',
+                      border: '1px solid var(--color-gold)',
+                      background: isActive ? 'var(--color-gold)' : 'transparent',
+                      color: isActive ? '#1a1a1a' : 'var(--color-text-primary)',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      transition: 'all 0.2s',
+                    }}
+                  >
+                    <div>{br.title}</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 500, opacity: 0.8 }}>{br.sub}</div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Category Buttons */}
           <div className={styles.categoryBar}>
             {displayCategories.map((cat) => (

@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 export default function AdminReservations() {
   const [reservations, setReservations] = useState([]);
   const [filter, setFilter] = useState('all');
+  const [branchFilter, setBranchFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [token, setToken] = useState('');
@@ -28,6 +29,7 @@ export default function AdminReservations() {
   async function loadReservations() {
     const params = new URLSearchParams();
     if (filter !== 'all') params.set('status', filter);
+    if (branchFilter !== 'all') params.set('branch', branchFilter);
     if (search) params.set('search', search);
     if (dateFilter) params.set('date', dateFilter);
     params.set('page', page);
@@ -51,7 +53,7 @@ export default function AdminReservations() {
       return () => clearInterval(interval);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, filter, search, dateFilter, page, limit]);
+  }, [token, filter, branchFilter, search, dateFilter, page, limit]);
 
 
 
@@ -89,11 +91,11 @@ export default function AdminReservations() {
   function openEdit(res = null) {
     if (res) {
       setEditingRes(res);
-      setForm(res);
+      setForm({ ...res, branch: res.branch === 'branch_2' ? 'branch_2' : 'branch_1' });
     } else {
       setEditingRes(null);
       setForm({
-        full_name: '', phone: '', email: '', date: '', time: '19:00', guests: 2, branch: '', note: '', status: 'pending'
+        full_name: '', phone: '', email: '', date: '', time: '19:00', guests: 2, branch: 'branch_1', note: '', status: 'pending'
       });
     }
     setIsModalOpen(true);
@@ -172,6 +174,11 @@ export default function AdminReservations() {
             {f === 'all' ? 'All' : f}
           </button>
         ))}
+        <select style={s.input} value={branchFilter} onChange={e => { setBranchFilter(e.target.value); setPage(1); }}>
+          <option value="all">All Branches (Tất cả CN)</option>
+          <option value="branch_1">CN1 - Đông Du</option>
+          <option value="branch_2">CN2 - Thủ Khoa Huân</option>
+        </select>
         <input style={s.input} type="text" placeholder="Search name, phone, email..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
         <input style={s.input} type="date" value={dateFilter} onChange={e => { setDateFilter(e.target.value); setPage(1); }} />
       </div>
@@ -201,7 +208,11 @@ export default function AdminReservations() {
               <td style={s.td}>{r.date}</td>
               <td style={s.td}>{r.time}</td>
               <td style={s.td}>{r.guests}</td>
-              <td style={s.td}>{r.branch || '—'}</td>
+              <td style={s.td}>
+                <span style={{ padding: '0.2rem 0.5rem', fontSize: '0.7rem', fontWeight: 700, background: r.branch === 'branch_2' ? 'rgba(96,165,250,0.15)' : 'rgba(34,197,94,0.15)', color: r.branch === 'branch_2' ? '#60a5fa' : '#22c55e' }}>
+                  {r.branch === 'branch_2' ? 'CN2 • Thủ Khoa Huân' : 'CN1 • Đông Du'}
+                </span>
+              </td>
               <td style={s.td}><span style={s.badge(r.status)}>{r.status}</span></td>
               <td style={s.td}>
                 <div style={s.actions}>
@@ -253,7 +264,13 @@ export default function AdminReservations() {
                 <div style={s.formGroup}><label style={s.formLabel}>Guests</label><input type="number" min="1" required style={s.formInput} value={form.guests || 2} onChange={e => setForm({...form, guests: e.target.value})} /></div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div style={s.formGroup}><label style={s.formLabel}>Branch</label><input style={s.formInput} value={form.branch || ''} onChange={e => setForm({...form, branch: e.target.value})} /></div>
+                <div style={s.formGroup}>
+                  <label style={s.formLabel}>Branch</label>
+                  <select style={s.formInput} value={form.branch || 'branch_1'} onChange={e => setForm({...form, branch: e.target.value})}>
+                    <option value="branch_1">CN1 - Social Meating (Đông Du)</option>
+                    <option value="branch_2">CN2 - Woodfired Meatery (Thủ Khoa Huân)</option>
+                  </select>
+                </div>
                 <div style={s.formGroup}>
                   <label style={s.formLabel}>Status</label>
                   <select style={s.formInput} value={form.status || 'pending'} onChange={e => setForm({...form, status: e.target.value})}>

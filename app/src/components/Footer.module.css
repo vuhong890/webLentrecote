@@ -238,6 +238,45 @@
   margin-top: 1.5rem;
 }
 
+.branchBlock {
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.branchName {
+  color: var(--color-gold) !important;
+  font-weight: 700;
+  font-size: 1.05rem !important;
+  margin-bottom: 0.15rem;
+}
+
+.mapTabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.mapTab {
+  flex: 1;
+  padding: 0.45rem 0.65rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.mapTabActive,
+.mapTab:hover {
+  background: var(--color-gold);
+  color: var(--color-black);
+  border-color: var(--color-gold);
+}
+
 /* Map Column */
 .mapColumn {
   display: flex;

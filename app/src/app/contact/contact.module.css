@@ -77,6 +77,17 @@
   margin-bottom: var(--space-md);
 }
 
+.branchGroup .infoBlock:last-child {
+  margin-bottom: 0;
+}
+
+.branchDivider {
+  width: 100%;
+  height: 1px;
+  background: rgba(26, 26, 26, 0.14);
+  margin: var(--space-lg) 0;
+}
+
 .infoBlock h4 {
   font-family: var(--font-body);
   font-size: 1.28rem;

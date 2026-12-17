@@ -74,6 +74,26 @@ export default function AdminSettings() {
     }
   ];
 
+  const branch2Fields = [
+    {
+      key: 'branch2_enabled',
+      label: 'Bật hiển thị Chi nhánh 2 (L\'Entrecôte – Woodfired Meatery)',
+      desc: 'Bật: Hiển thị đầy đủ Chi nhánh 2 trên Footer, Contact, Menu, Gallery, Đặt bàn và AI Chatbot. Tắt: Tạm ẩn Chi nhánh 2 (chỉ chạy Chi nhánh 1).',
+      type: 'toggle'
+    },
+    { key: 'branch2_name', label: 'Tên Chi nhánh 2', desc: "Mặc định: L'Entrecôte – Woodfired Meatery" },
+    { key: 'branch2_address_vi', label: 'Địa chỉ Chi nhánh 2 (Tiếng Việt)', desc: 'Lầu 2, 18 Thủ Khoa Huân, Phường Bến Thành, TP. Hồ Chí Minh' },
+    { key: 'branch2_address_en', label: 'Địa chỉ Chi nhánh 2 (Tiếng Anh)', desc: 'Level 2, 18 Thu Khoa Huan, Ben Thanh, Ho Chi Minh City' },
+    { key: 'branch2_address_ja', label: 'Địa chỉ Chi nhánh 2 (Tiếng Nhật)', desc: 'ホーチミン市ベンタイン区トゥコアフアン通り18番地 2階' },
+    { key: 'branch2_phone', label: 'Hotline Chi nhánh 2', desc: 'Mặc định: +84 965 718 101' },
+    { key: 'branch2_hours_vi', label: 'Giờ mở cửa Chi nhánh 2 (VI)', desc: 'Thứ 2 – Thứ 5: 16:00 – 23:00 | Thứ 6 – CN: 11:00 – 14:00 & 16:00 – 23:00' },
+    { key: 'branch2_hours_en', label: 'Giờ mở cửa Chi nhánh 2 (EN)', desc: 'Mon – Thu: 16:00 – 23:00 | Fri – Sun: 11:00 – 14:00 & 16:00 – 23:00' },
+    { key: 'branch2_map_url', label: 'Google Maps Embed URL (Chi nhánh 2)', desc: 'Dán link iframe src Google Maps chính thức của 18 Thủ Khoa Huân khi đã có pin Maps.' },
+    { key: 'branch2_telegram_chat_id', label: 'Telegram Group Chat ID — Chi nhánh 2 (Web Booking Bot)', desc: 'ID Group Telegram nhận thông báo đặt bàn từ Website của Chi nhánh 2 (VD: -100xxxxxxxxxx).' },
+    { key: 'branch2_fb_telegram_chat_id', label: 'Telegram Group Chat ID — Chi nhánh 2 (FB/IG Chatbot)', desc: 'ID Group Telegram nhận đơn từ Facebook/Instagram của Chi nhánh 2 (nếu để trống sẽ dùng chung Chat ID Web ở trên).' },
+    { key: 'branch2_google_sheet_url', label: 'Google Sheet Webhook URL — Chi nhánh 2', desc: 'Link Web App Apps Script (Booking.gs) của file Google Sheet đặt bàn Chi nhánh 2.' },
+  ];
+
   const testFields = [
     { key: 'facebook_test_mode', label: 'Bật Chế Độ Test Facebook Bot', desc: 'Bật: Khi khách chốt bàn qua Facebook, thông báo đặt bàn sẽ gửi về Group Telegram Test thay vì Group Telegram chính thức của nhà hàng.', type: 'toggle' },
     { key: 'facebook_test_chat_id', label: 'Facebook Test Chat ID (Telegram)', desc: 'ID của Group Telegram dùng để nhận thông báo thử nghiệm (ví dụ: -5508852161)' },
@@ -136,6 +156,9 @@ export default function AdminSettings() {
 
       <h2 style={s.sectionTitle}>General Settings</h2>
       {settingFields.map(f => renderField(f, false))}
+
+      <h2 style={s.sectionTitle}>Branch 2 Configuration (Woodfired Meatery — 18 Thủ Khoa Huân)</h2>
+      {branch2Fields.map(f => renderField(f, false))}
 
       <h2 style={s.sectionTitle}>Facebook Bot Integration</h2>
       {botFields.map(f => renderField(f, false))}

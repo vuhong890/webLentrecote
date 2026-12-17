@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { getBranchInfo, getAvailableTimeSlots, resolveGoogleSheetUrl } from '@/lib/branches';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -147,16 +148,14 @@ export async function POST(request) {
 
       // Load Settings from DB
       let isTestMode = false;
-      let sheetUrl = null;
       let isAutoReply = false;
       let igAccessToken = process.env.INSTAGRAM_ACCESS_TOKEN || '';
       let igAccountId = process.env.INSTAGRAM_ACCOUNT_ID || '17841468830487241';
+      const settings = {};
       const { data: settingsData } = await serviceClient.from('site_settings').select('key, value');
       if (settingsData) {
-        const settings = {};
         settingsData.forEach(s => settings[s.key] = s.value);
         isTestMode = settings.facebook_test_mode === 'true';
-        sheetUrl = isTestMode ? settings.test_google_sheet_url : settings.google_sheet_url;
         isAutoReply = settings.facebook_auto_reply === 'true';
         if (settings.instagram_access_token) igAccessToken = settings.instagram_access_token;
         if (settings.instagram_account_id) igAccountId = settings.instagram_account_id;
@@ -168,6 +167,9 @@ export async function POST(request) {
         return NextResponse.json({ ok: true });
       }
       // if (chatId) await sendTelegramMessage(`DEBUG: Đã tìm thấy đơn hàng. Trạng thái hiện tại: ${reservation.status}`, chatId);
+
+      const branchInfo = getBranchInfo(reservation.branch, settings);
+      const sheetUrl = resolveGoogleSheetUrl(reservation.branch, settings, { isTestMode });
 
       const isInstagram = String(reservation.source || '').toUpperCase() === 'IG';
       const platformLabel = isInstagram ? 'Instagram' : 'Facebook';
@@ -197,7 +199,7 @@ export async function POST(request) {
         }
         // if (chatId) await sendTelegramMessage(`DEBUG: Đã update thành confirmed. Đang gửi FB...`, chatId);
 
-        const fbConfirmationText = `Nhà hàng đã ghi nhận bàn đặt của anh/chị. Bàn sẽ được giữ trong 15p, sau thời gian này bàn có thể sẽ sắp xếp cho lượt khách khác. Nếu có thay đổi, anh/chị liên hệ lại để được hỗ trợ. Cảm ơn anh/chị!\n———\nWe have noted your reservation. We will keep your table for 15 minutes; after this period, the table may be released to accommodate other guests. If you have any changes, please contact us in advance. Thank you!\n———\nThông tin gửi xe/Parking Information:\n- Xe máy/Scooter: 55 Đông Du (10k/xe) hoặc 63 Đông Du (30k/xe).\n- Xe hơi/Car: 63 Đông Du (25k/hr).`;
+        const fbConfirmationText = `Nhà hàng ${branchInfo.name} (${branchInfo.address_vi}) đã ghi nhận bàn đặt của anh/chị. Bàn sẽ được giữ trong 15p, sau thời gian này bàn có thể sẽ sắp xếp cho lượt khách khác. Nếu có thay đổi, anh/chị liên hệ lại để được hỗ trợ. Cảm ơn anh/chị!\n———\n${branchInfo.name} (${branchInfo.address_en}) has noted your reservation. We will keep your table for 15 minutes; after this period, the table may be released to accommodate other guests. If you have any changes, please contact us in advance. Thank you!\n———\nThông tin gửi xe/Parking Information:\n${branchInfo.parking_chat}`;
 
         if (isAutoReply) {
           // CHẾ ĐỘ TỰ ĐỘNG (KHI META ĐÃ DUYỆT API)
@@ -250,7 +252,7 @@ export async function POST(request) {
         if (updateError) errorMsg = `Lỗi cập nhật CSDL: ${updateError.message}`;
 
       } else if (action === 'reschedule') {
-        const times = ["11:00 AM", "11:30 AM", "12:00 PM", "12:30 PM", "1:00 PM", "1:30 PM", "2:00 PM", "4:00 PM", "4:30 PM", "5:00 PM", "5:30 PM", "6:00 PM", "6:30 PM", "7:00 PM", "7:30 PM", "8:00 PM", "8:30 PM", "9:00 PM", "9:30 PM", "10:00 PM"];
+        const times = getAvailableTimeSlots(reservation.branch, reservation.date).map(slot => slot.label);
         const inline_keyboard = [];
         for (let i = 0; i < times.length; i += 3) {
           const row = times.slice(i, i + 3).map(time => ({
@@ -260,6 +262,7 @@ export async function POST(request) {
           inline_keyboard.push(row);
         }
         const msgText = `Vui lòng chọn khung giờ mới cho khách hàng:\n` +
+                        `📍 Chi nhánh: ${escapeHtml(branchInfo.name)}\n` +
                         `👤 Tên: ${escapeHtml(reservation.full_name)}\n` +
                         `📞 SĐT: ${escapeHtml(reservation.phone) || 'Không có'}\n` +
                         `📅 Lịch cũ: ${escapeHtml(reservation.time)} - ${formatDateForSheet(reservation.date)}`;
@@ -286,12 +289,12 @@ export async function POST(request) {
 
         const formattedDate = formatDateForSheet(reservation.date);
         const fbRescheduleText = `Xin chào ${reservation.full_name || 'anh/chị'},\n\n`
-          + `Cảm ơn anh/chị đã lựa chọn L’Entrecôte – Social Meating.\n`
+          + `Cảm ơn anh/chị đã lựa chọn ${branchInfo.name}.\n`
           + `Nhà hàng rất tiếc rằng khung giờ ${reservation.time} vào ngày ${formattedDate} hiện đã kín bàn. Tuy nhiên, nhà hàng đề xuất khung giờ còn bàn trống lúc ${newTime}.\n\n`
           + `Nếu khung giờ trên phù hợp, anh/chị chỉ cần nhắn "OK" hoặc nhắn tin phản hồi tại đây, hệ thống sẽ tự động xác nhận giữ bàn ngay cho mình nhé ạ!\n`
-          + `L’Entrecôte - Social Meating thành thật xin lỗi vì sự bất tiện này.\n`
-          + `Rất mong sớm được chào đón anh/chị tại L’Entrecôte - Social Meating.\n\n`
-          + `Trân trọng,\nL’Entrecôte – Social Meating`;
+          + `${branchInfo.name} thành thật xin lỗi vì sự bất tiện này.\n`
+          + `Rất mong sớm được chào đón anh/chị tại ${branchInfo.name}.\n\n`
+          + `Trân trọng,\n${branchInfo.name}`;
 
         if (isAutoReply) {
           // CHẾ ĐỘ TỰ ĐỘNG

@@ -3,13 +3,15 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import styles from './reservation.module.css';
 import { useLanguage, useTranslation } from '@/lib/i18n';
+import { getBranchesConfig, getAvailableTimeSlots, BRANCH_KEYS } from '@/lib/branches';
 
 // Tiny blur placeholder for hero images
 const BLUR_PLACEHOLDER = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9IiMyYTFhMGEiLz48L3N2Zz4=';
 
-export default function ReservationClient({ initialPageSections = {} }) {
+export default function ReservationClient({ initialPageSections = {}, siteSettings = {} }) {
   const { lang } = useLanguage();
   const t = useTranslation();
+  const { branch_1: b1, branch_2: b2, isBranch2Enabled } = getBranchesConfig(siteSettings);
   
   const tf = (obj, field) => obj ? obj[`${field}_${lang}`] || obj[`${field}_en`] || '' : '';
   const tm = (obj, key) => obj?.metadata ? obj.metadata[`${key}_${lang}`] || obj.metadata[`${key}_en`] || '' : '';
@@ -20,7 +22,7 @@ export default function ReservationClient({ initialPageSections = {} }) {
   };
 
   const [formData, setFormData] = useState({
-    name: '', email: '', phone: '', date: '', time: '', guests: '', requests: '', branch: ''
+    name: '', email: '', phone: '', date: '', time: '', guests: '', requests: '', branch: BRANCH_KEYS.BRANCH_1
   });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -30,6 +32,15 @@ export default function ReservationClient({ initialPageSections = {} }) {
   const [popupMessage, setPopupMessage] = useState('');
 
   const pageSections = initialPageSections;
+  const activeBranchInfo = formData.branch === BRANCH_KEYS.BRANCH_2 ? b2 : b1;
+  const timeSlots = getAvailableTimeSlots(formData.branch, formData.date);
+
+  // Reset selected time if it is no longer valid after changing branch or date
+  useEffect(() => {
+    if (formData.time && !timeSlots.some(slot => slot.value === formData.time)) {
+      setFormData(prev => ({ ...prev, time: '' }));
+    }
+  }, [formData.branch, formData.date, formData.time, timeSlots]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -74,7 +85,7 @@ export default function ReservationClient({ initialPageSections = {} }) {
           guests: Number(formData.guests),
           date: formData.date,
           time: formData.time,
-          branch: formData.branch || "L'Entrecôte Saigon - Đồng Du",
+          branch: formData.branch || BRANCH_KEYS.BRANCH_1,
           note: formData.requests,
         }),
       });
@@ -87,7 +98,7 @@ export default function ReservationClient({ initialPageSections = {} }) {
       
       // Reset form
       setFormData({
-        name: '', phone: '', email: '', date: '', time: '', guests: 2, note: ''
+        name: '', phone: '', email: '', date: '', time: '', guests: '', requests: '', branch: formData.branch || BRANCH_KEYS.BRANCH_1
       });
     } catch (err) {
       setError(err.message);
@@ -133,10 +144,20 @@ export default function ReservationClient({ initialPageSections = {} }) {
               <h2>{t('bookATable')}</h2>
               <div className={styles.goldDivider}></div>
               <p className={styles.formIntro}>
-                {t('reservationFormIntro')} <a href="tel:+84327157002">(+84) 32 7157 002</a>.
+                {t('reservationFormIntro')} <a href={`tel:${activeBranchInfo.phone.replace(/[^+\d]/g, '')}`}>{activeBranchInfo.phone}</a>.
               </p>
 
               <form onSubmit={handleSubmit} className={styles.form}>
+                {isBranch2Enabled && (
+                  <div className={styles.formGroup}>
+                    <label className={styles.formLabel}>{t('selectBranch')}</label>
+                    <select name="branch" value={formData.branch} onChange={handleChange} className={styles.formInput} required>
+                      <option value={BRANCH_KEYS.BRANCH_1}>{b1[`label_${lang}`] || b1.label_en}</option>
+                      <option value={BRANCH_KEYS.BRANCH_2}>{b2[`label_${lang}`] || b2.label_en}</option>
+                    </select>
+                  </div>
+                )}
+
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
                     <label className={styles.formLabel}>{t('name')}</label>
@@ -162,26 +183,9 @@ export default function ReservationClient({ initialPageSections = {} }) {
                       <label className={styles.formLabel}>{t('time')}</label>
                       <select name="time" value={formData.time} onChange={handleChange} className={styles.formInput} required>
                         <option value="">{t('selectTime')}</option>
-                        <option value="11:00">11:00 AM</option>
-                        <option value="11:30">11:30 AM</option>
-                        <option value="12:00">12:00 PM</option>
-                        <option value="12:30">12:30 PM</option>
-                        <option value="13:00">1:00 PM</option>
-                        <option value="13:30">1:30 PM</option>
-                        <option value="14:00">2:00 PM</option>
-                        <option value="16:00">4:00 PM</option>
-                        <option value="16:30">4:30 PM</option>
-                        <option value="17:00">5:00 PM</option>
-                        <option value="17:30">5:30 PM</option>
-                        <option value="18:00">6:00 PM</option>
-                        <option value="18:30">6:30 PM</option>
-                        <option value="19:00">7:00 PM</option>
-                        <option value="19:30">7:30 PM</option>
-                        <option value="20:00">8:00 PM</option>
-                        <option value="20:30">8:30 PM</option>
-                        <option value="21:00">9:00 PM</option>
-                        <option value="21:30">9:30 PM</option>
-                        <option value="22:00">10:00 PM</option>
+                        {timeSlots.map(slot => (
+                          <option key={slot.value} value={slot.value}>{slot.label}</option>
+                        ))}
                       </select>
                     </div>
                     <div className={styles.formGroup}>
@@ -217,19 +221,15 @@ export default function ReservationClient({ initialPageSections = {} }) {
                   )}
                 </div>
                 <div className={styles.infoCardBody}>
-                  <h3>{tf(bookingInfo, 'title') || 'The Bistro Experience'}</h3>
+                  <h3>{isBranch2Enabled ? activeBranchInfo.name : (tf(bookingInfo, 'title') || 'The Bistro Experience')}</h3>
                   <div className={styles.goldDivider}></div>
-                  {tf(bookingInfo, 'content') ? (
+                  {!isBranch2Enabled && tf(bookingInfo, 'content') ? (
                     <div className={`${styles.bistroRichText} richTextContent`} dangerouslySetInnerHTML={{ __html: tf(bookingInfo, 'content') }} />
                   ) : (
                     <>
                       <div className={styles.infoItem}>
-                        <span className={styles.infoLabel}>{t('lunch').toUpperCase()}</span>
-                        <span>11:00 AM – 2:00 PM</span>
-                      </div>
-                      <div className={styles.infoItem}>
-                        <span className={styles.infoLabel}>{t('dinner').toUpperCase()}</span>
-                        <span>4:00 PM – 10:00 PM</span>
+                        <span className={styles.infoLabel}>{t('openingHours').toUpperCase()}</span>
+                        <span>{activeBranchInfo[`hours_${lang}`] || activeBranchInfo.hours_en}</span>
                       </div>
                       <div className={styles.infoDivider}></div>
                       <div className={styles.infoItem}>
@@ -238,7 +238,11 @@ export default function ReservationClient({ initialPageSections = {} }) {
                       </div>
                       <div className={styles.infoItem}>
                         <span className={styles.infoLabel}>{t('location').toUpperCase()}</span>
-                        <span>{lang === 'vi' ? <>Tầng 2, Đồng Du,<br/>Phường Sài Gòn, TP.HCM</> : lang === 'ja' ? <>ホーチミン市サイゴン区<br/>ドンユー通り 2階</> : <>Level 2, Dong Du,<br/>Saigon Ward, HCMC</>}</span>
+                        <span>{activeBranchInfo[`address_${lang}`] || activeBranchInfo.address_en}</span>
+                      </div>
+                      <div className={styles.infoItem}>
+                        <span className={styles.infoLabel}>HOTLINE</span>
+                        <span>{activeBranchInfo.phone}</span>
                       </div>
                     </>
                   )}

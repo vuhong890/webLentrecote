@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
+import { normalizeBranchKey, getBranchInfo, resolveTelegramChatId, resolveGoogleSheetUrl } from '@/lib/branches';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -51,23 +52,23 @@ function escapeHtml(str) {
  */
 export async function handleConfirmBooking({ bookingData, senderPsid, platform = 'facebook' }) {
   const botToken = process.env.FACEBOOK_TELEGRAM_BOT_TOKEN;
-  let chatId = process.env.TELEGRAM_CHAT_ID;
   let isTestMode = false;
+  const settings = {};
 
-  // Lấy cài đặt test mode nếu có
+  // Lấy cài đặt từ site_settings
   try {
     const { data: settingsData } = await serviceClient.from('site_settings').select('key, value');
     if (settingsData) {
-      const settings = {};
       settingsData.forEach(s => settings[s.key] = s.value);
       isTestMode = settings.facebook_test_mode === 'true';
-      if (isTestMode && settings.facebook_test_chat_id) {
-        chatId = settings.facebook_test_chat_id;
-      }
     }
   } catch (err) {
     console.error('Error fetching site_settings:', err);
   }
+
+  const branchKey = normalizeBranchKey(bookingData.branch);
+  const branchInfo = getBranchInfo(branchKey, settings);
+  const chatId = resolveTelegramChatId(branchKey, settings, { isTestMode, isFbBot: true });
 
   const isoDate = parseDateToISO(bookingData.booking_date);
   const formattedTime = formatTime(bookingData.booking_time);
@@ -81,7 +82,7 @@ export async function handleConfirmBooking({ bookingData, senderPsid, platform =
         full_name: bookingData.customer_name || 'Khách Facebook',
         phone: bookingData.phone_number || '',
         email: '',
-        branch: '',
+        branch: branchKey,
         date: isoDate,
         time: formattedTime,
         guests: parseInt(bookingData.guest_count) || 2,
@@ -110,6 +111,7 @@ export async function handleConfirmBooking({ bookingData, senderPsid, platform =
       
       const messageText = 
         `${testPrefix}🔔 <b>YÊU CẦU ĐẶT BÀN MỚI TỪ AI BOT (${platform.toUpperCase()})</b>\n\n` +
+        `📍 <b>Chi nhánh:</b> ${escapeHtml(branchInfo.name)} (${escapeHtml(branchInfo.shortName)})\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(bookingData.customer_name)}\n` +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(bookingData.phone_number)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(bookingData.booking_date)}\n` +
@@ -164,20 +166,14 @@ export function formatDateForSheet(dateStr) {
  */
 export async function handleRescheduleBooking({ rescheduleData, senderPsid, platform = 'facebook', originalReservation }) {
   const botToken = process.env.FACEBOOK_TELEGRAM_BOT_TOKEN;
-  let chatId = process.env.TELEGRAM_CHAT_ID;
   let isTestMode = false;
-  let sheetUrl = null;
+  const settings = {};
 
   try {
     const { data: settingsData } = await serviceClient.from('site_settings').select('key, value');
     if (settingsData) {
-      const settings = {};
       settingsData.forEach(s => settings[s.key] = s.value);
       isTestMode = settings.facebook_test_mode === 'true';
-      sheetUrl = isTestMode ? settings.test_google_sheet_url : settings.google_sheet_url;
-      if (isTestMode && settings.facebook_test_chat_id) {
-        chatId = settings.facebook_test_chat_id;
-      }
     }
   } catch (err) {
     console.error('Error fetching site_settings in reschedule:', err);
@@ -199,6 +195,10 @@ export async function handleRescheduleBooking({ rescheduleData, senderPsid, plat
     console.error('Không tìm thấy đơn đặt bàn để reschedule:', reservationId);
     return null;
   }
+
+  const branchInfo = getBranchInfo(reservation.branch, settings);
+  const chatId = resolveTelegramChatId(reservation.branch, settings, { isTestMode, isFbBot: true });
+  const sheetUrl = resolveGoogleSheetUrl(reservation.branch, settings, { isTestMode });
 
   const oldTime = reservation.time || '19:00';
   const newTime = formatTime(rescheduleData.new_time);
@@ -234,6 +234,7 @@ export async function handleRescheduleBooking({ rescheduleData, senderPsid, plat
 
       const messageText = 
         `${testPrefix}🔄 <b>KHÁCH YÊU CẦU ĐỔI GIỜ ĐẶT BÀN (${platform.toUpperCase()})</b>\n\n` +
+        `📍 <b>Chi nhánh:</b> ${escapeHtml(branchInfo.name)} (${escapeHtml(branchInfo.shortName)})\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(customerName)}\n` +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(phoneNumber)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(displayDate)}\n` +
@@ -302,18 +303,14 @@ export async function handleRescheduleBooking({ rescheduleData, senderPsid, plat
  */
 export async function handleCancelBooking({ reservationId, reason = '', senderPsid, platform = 'facebook', originalReservation }) {
   const botToken = process.env.FACEBOOK_TELEGRAM_BOT_TOKEN;
-  let chatId = process.env.TELEGRAM_CHAT_ID;
   let isTestMode = false;
+  const settings = {};
 
   try {
     const { data: settingsData } = await serviceClient.from('site_settings').select('key, value');
     if (settingsData) {
-      const settings = {};
       settingsData.forEach(s => settings[s.key] = s.value);
       isTestMode = settings.facebook_test_mode === 'true';
-      if (isTestMode && settings.facebook_test_chat_id) {
-        chatId = settings.facebook_test_chat_id;
-      }
     }
   } catch (err) {
     console.error('Error fetching site_settings in cancel booking:', err);
@@ -335,6 +332,9 @@ export async function handleCancelBooking({ reservationId, reason = '', senderPs
     console.error('Không tìm thấy đơn đặt bàn để huỷ:', targetId);
     return null;
   }
+
+  const branchInfo = getBranchInfo(reservation.branch, settings);
+  const chatId = resolveTelegramChatId(reservation.branch, settings, { isTestMode, isFbBot: true });
 
   const customerName = reservation.full_name || 'Khách Facebook';
   const phoneNumber = reservation.phone || 'N/A';
@@ -363,6 +363,7 @@ export async function handleCancelBooking({ reservationId, reason = '', senderPs
       const testPrefix = isTestMode ? '🧪 <b>[TEST MODE]</b>\n' : '';
       const messageText = 
         `${testPrefix}❌ <b>KHÁCH BÁO HUỶ ĐẶT BÀN (${platform.toUpperCase()})</b>\n\n` +
+        `📍 <b>Chi nhánh:</b> ${escapeHtml(branchInfo.name)} (${escapeHtml(branchInfo.shortName)})\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(customerName)}\n` +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(phoneNumber)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(displayDate)}\n` +

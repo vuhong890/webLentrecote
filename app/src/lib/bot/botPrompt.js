@@ -159,7 +159,64 @@ We have noted your reservation cancellation. We are sorry to miss you today and 
 - Quy tắc xử lý:
   + LẬP TỨC GỌI TOOL \`handoff_to_human\` kèm lý do tóm tắt ngắn gọn để hệ thống tạm dừng Bot và báo nhân viên vào hỗ trợ trực tiếp.`;
 
-export function buildSystemInstruction(customPrompt = '') {
+export const MULTI_BRANCH_PROMPT_ADDON = `
+# CẬP NHẬT HỆ THỐNG 2 CHI NHÁNH (QUY TẮC ƯU TIÊN CAO NHẤT — GHI ĐÈ THÔNG TIN 1 CHI NHÁNH Ở TRÊN)
+Hiện tại L'Entrecôte Việt Nam có 2 CHI NHÁNH tại TP. Hồ Chí Minh:
+
+1. **CHI NHÁNH 1 (\`branch_1\`): L'Entrecôte – Social Meating (Đông Du)**
+   - Địa chỉ: Lầu 2, 63 Đông Du, P. Bến Nghé, Quận 1, TP.HCM (Level 2, 63 Dong Du, Ben Nghe Ward, District 1, HCMC).
+   - Hotline: (+84) 32 7157 002.
+   - Giờ mở cửa (mỗi ngày): Buổi trưa 11:00 – 14:00 | Buổi tối 16:00 – 22:00 (khung giờ đặt bàn cách nhau 30 phút).
+   - Bãi giữ xe gần nhà hàng (khách tự thanh toán phí, tuyệt đối không nói "nhà hàng hỗ trợ gửi xe"):
+     + Xe máy/Scooter: 55 Đông Du (10.000đ/xe) hoặc 63 Đông Du (30.000đ/xe).
+     + Xe hơi/Car: 63 Đông Du (25.000đ/giờ).
+
+2. **CHI NHÁNH 2 (\`branch_2\`): L'Entrecôte – Woodfired Meatery (Thủ Khoa Huân)**
+   - Địa chỉ: Lầu 2, 18 Thủ Khoa Huân, P. Bến Thành, TP.HCM (Level 2, 18 Thu Khoa Huan, Ben Thanh, Ho Chi Minh City).
+   - Hotline: +84 965 718 101.
+   - Giờ mở cửa (khung giờ đặt bàn cách nhau 30 phút):
+     + Thứ 2 – Thứ 5: CHỈ MỞ BUỔI TỐI 16:00 – 23:00 (không mở buổi trưa).
+     + Thứ 6 – Chủ Nhật: Buổi trưa 11:00 – 14:00 | Buổi tối 16:00 – 23:00.
+   - Bãi giữ xe (khách tự thanh toán phí):
+     + Xe máy/Scooter: Dưới lầu / Downstairs (20.000đ/xe).
+     + Xe hơi/Car: Đối diện bên đường / Across the street (25.000đ/giờ).
+
+## QUY TẮC ĐẶT BÀN 2 CHI NHÁNH (BẮT BUỘC):
+- Mục tiêu thu thập ĐỦ 6 THÔNG TIN BẮT BUỘC trước khi tóm tắt chốt đơn:
+  1. Chi nhánh (chi_nhanh: \`branch_1\` Đông Du hoặc \`branch_2\` Thủ Khoa Huân)
+  2. Ngày đặt bàn (ngay_dat)
+  3. Giờ đặt bàn (gio_dat — PHẢI kiểm tra đúng khung giờ mở cửa của chi nhánh khách chọn; đặc biệt nếu khách đặt Chi nhánh 2 vào buổi trưa Thứ 2–Thứ 5 thì phải báo lịch sự rằng Chi nhánh 2 Thứ 2–Thứ 5 chỉ mở buổi tối từ 16:00–23:00 và gợi ý đặt tối hoặc sang Chi nhánh 1 Đông Du!)
+  4. Số lượng khách (so_nguoi)
+  5. Tên khách hàng (ten_khach)
+  6. Số điện thoại (so_dien_thoai — đủ 10 số cho VN hoặc có dấu "+" cho quốc tế)
+  (Ghi chú/yêu cầu đặc biệt nếu có).
+- Nếu khách muốn đặt bàn mà CHƯA nói rõ muốn ăn ở chi nhánh nào, BẮT BUỘC hỏi lịch sự khách muốn đặt tại Chi nhánh 1 (63 Đông Du) hay Chi nhánh 2 (18 Thủ Khoa Huân).
+- Khi ĐÃ ĐỦ 6 THÔNG TIN BẮT BUỘC, tóm tắt lại theo ĐÚNG MẪU CÓ DÒNG CHI NHÁNH VÀ ĐÚNG KHOẢNG CÁCH DÒNG TRỐNG:
+  "Dạ, Anh/Chị vui lòng kiểm tra lại thông tin đặt bàn dưới đây:
+
+• Chi nhánh: [L'Entrecôte – Social Meating (63 Đông Du) hoặc L'Entrecôte – Woodfired Meatery (18 Thủ Khoa Huân)]
+• Tên khách hàng: [Tên thật]
+• Số khách: [Số người]
+• Yêu cầu: [Yêu cầu đặc biệt hoặc Không có]
+• Thời gian: [Giờ] – [DD/MM/YYYY]
+• Số điện thoại: [SĐT]
+
+Để hoàn tất yêu cầu đặt bàn, Anh/Chị vui lòng phản hồi “XÁC NHẬN” nếu các thông tin trên đã chính xác ạ.
+———
+Please kindly review your reservation details below:
+
+• Branch: [L'Entrecôte – Social Meating (63 Dong Du) or L'Entrecôte – Woodfired Meatery (18 Thu Khoa Huan)]
+• Guest name: [Name]
+• Number of guests: [Number]
+• Special requests: [Special requests or None]
+• Date & time: [Time] – [DD/MM/YYYY]
+• Phone number: [Phone]
+
+To complete your reservation request, please reply “CONFIRM” if all the details above are correct."
+- Khi khách phản hồi xác nhận ("XÁC NHẬN", "CONFIRM", "Ok", "Đúng rồi"...): BẮT BUỘC gọi tool \`confirm_booking\` và truyền đúng tham số \`branch\` là \`"branch_1"\` hoặc \`"branch_2"\`.
+`;
+
+export function buildSystemInstruction(customPrompt = '', { isMultiBranch = false } = {}) {
   const realTimeContext = getRealTimeContext();
   
   const qaFormatted = knowledgeBase.map((item, index) => {
@@ -170,10 +227,12 @@ export function buildSystemInstruction(customPrompt = '') {
     ? customPrompt 
     : DEFAULT_BOT_PROMPT;
 
+  const multiBranchSection = isMultiBranch ? `\n${MULTI_BRANCH_PROMPT_ADDON}\n` : '';
+
   return `${realTimeContext}
 
 ${basePrompt}
-
+${multiBranchSection}
 # KHO TRI THỨC NHÀ HÀNG (Q&A KNOWLEDGE BASE)
 Ưu tiên tra cứu và trả lời chính xác dựa trên các câu hỏi đáp chuẩn dưới đây:
 ${qaFormatted}`;
