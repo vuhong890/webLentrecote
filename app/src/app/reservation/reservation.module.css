@@ -207,8 +207,17 @@ select.formInput {
 .infoItem {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
-  font-size: 1.125rem;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.infoItem > span:last-child {
+  text-align: right;
+  color: #FFFFFF;
 }
 
 .bistroRichText p {
@@ -327,6 +336,9 @@ select.formInput {
 }
 
 .infoLabel {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding-top: 0.15rem;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
