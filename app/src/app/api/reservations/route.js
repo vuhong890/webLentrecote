@@ -101,8 +101,7 @@ export async function POST(request) {
     
     const IS_TELE_TEST = settings.telegram_test_mode === 'true';
     const teleTestPrefix = IS_TELE_TEST ? '[TEST MODE] ' : '';
-    const text = `${teleTestPrefix}<b>Thông tin đặt bàn</b>
-📍 Chi nhánh: <b>${branchInfo.name} (${branchInfo.shortName})</b>
+    const text = `${teleTestPrefix}<b>TT Đặt Bàn</b>
 Tên: ${data.full_name}
 SĐT: ${data.phone}
 Email: ${data.email || 'Không có'}

@@ -111,7 +111,6 @@ export async function handleConfirmBooking({ bookingData, senderPsid, platform =
       
       const messageText = 
         `${testPrefix}🔔 <b>YÊU CẦU ĐẶT BÀN MỚI TỪ AI BOT (${platform.toUpperCase()})</b>\n\n` +
-        `📍 <b>Chi nhánh:</b> ${escapeHtml(branchInfo.name)} (${escapeHtml(branchInfo.shortName)})\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(bookingData.customer_name)}\n` +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(bookingData.phone_number)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(bookingData.booking_date)}\n` +
@@ -234,7 +233,6 @@ export async function handleRescheduleBooking({ rescheduleData, senderPsid, plat
 
       const messageText = 
         `${testPrefix}🔄 <b>KHÁCH YÊU CẦU ĐỔI GIỜ ĐẶT BÀN (${platform.toUpperCase()})</b>\n\n` +
-        `📍 <b>Chi nhánh:</b> ${escapeHtml(branchInfo.name)} (${escapeHtml(branchInfo.shortName)})\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(customerName)}\n` +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(phoneNumber)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(displayDate)}\n` +
@@ -363,7 +361,6 @@ export async function handleCancelBooking({ reservationId, reason = '', senderPs
       const testPrefix = isTestMode ? '🧪 <b>[TEST MODE]</b>\n' : '';
       const messageText = 
         `${testPrefix}❌ <b>KHÁCH BÁO HUỶ ĐẶT BÀN (${platform.toUpperCase()})</b>\n\n` +
-        `📍 <b>Chi nhánh:</b> ${escapeHtml(branchInfo.name)} (${escapeHtml(branchInfo.shortName)})\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(customerName)}\n` +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(phoneNumber)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(displayDate)}\n` +

@@ -251,7 +251,6 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
         if (botToken && teleChatId) {
           try {
             const teleMsg = `✅ <b>KHÁCH ĐÃ ĐỒNG Ý ĐỔI SANG ${escapeHtml(proposedTime)}</b>\n\n` +
-              `📍 <b>Chi nhánh:</b> ${escapeHtml(resBranchInfo.name)} (${escapeHtml(resBranchInfo.shortName)})\n` +
               `👤 <b>Khách hàng:</b> ${escapeHtml(activeReservation.full_name)}\n` +
               `📞 <b>Số điện thoại:</b> ${escapeHtml(activeReservation.phone || 'N/A')}\n` +
               `📅 <b>Ngày:</b> ${formatDateForSheet(activeReservation.date)}\n` +
@@ -325,7 +324,6 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
         if (botToken && teleChatId) {
           try {
             const teleMsg = `❌ <b>KHÁCH TỪ CHỐI GIỜ ĐỀ XUẤT ➔ ĐÃ HUỶ YÊU CẦU ĐẶT BÀN</b>\n\n` +
-              `📍 <b>Chi nhánh:</b> ${escapeHtml(resBranchInfo.name)} (${escapeHtml(resBranchInfo.shortName)})\n` +
               `👤 <b>Khách hàng:</b> ${escapeHtml(activeReservation.full_name)}\n` +
               `📞 <b>Số điện thoại:</b> ${escapeHtml(activeReservation.phone || 'N/A')}\n` +
               `📅 <b>Ngày:</b> ${formatDateForSheet(activeReservation.date)}\n` +
