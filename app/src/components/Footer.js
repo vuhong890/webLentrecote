@@ -63,6 +63,9 @@ export default function Footer({ settings = {} }) {
                     <p className={styles.hotline}>
                       {t('hotline')}: <a href={`tel:${b1.phone.replace(/\s/g, '')}`}>{b1.phone}</a>
                     </p>
+                    <p className={styles.emailLine}>
+                      Email: <a href={`mailto:${b1.email}`}>{b1.email}</a>
+                    </p>
                   </div>
                   <div className={styles.branchBlock}>
                     <p className={styles.branchName}>{b2.name}</p>
@@ -70,6 +73,9 @@ export default function Footer({ settings = {} }) {
                     <p className={styles.hours}>{b2[`hours_${lang}`] || b2.hours_en}</p>
                     <p className={styles.hotline}>
                       {t('hotline')}: <a href={`tel:${b2.phone.replace(/\s/g, '')}`}>{b2.phone}</a>
+                    </p>
+                    <p className={styles.emailLine}>
+                      Email: <a href={`mailto:${b2.email}`}>{b2.email}</a>
                     </p>
                   </div>
                 </>
@@ -84,11 +90,11 @@ export default function Footer({ settings = {} }) {
                   <p className={styles.hotline}>
                     {t('hotline')}: <a href={`tel:${b1.phone.replace(/\s/g, '')}`}>{b1.phone}</a>
                   </p>
+                  <p className={styles.emailLine}>
+                    Email: <a href={`mailto:${b1.email}`}>{b1.email}</a>
+                  </p>
                 </>
               )}
-              <p className={styles.emailLine}>
-                Email: <a href={`mailto:${b1.email}`}>{b1.email}</a>
-              </p>
             </div>
 
             <div className={styles.social}>

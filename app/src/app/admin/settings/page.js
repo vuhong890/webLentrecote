@@ -86,6 +86,7 @@ export default function AdminSettings() {
     { key: 'branch2_address_en', label: 'Địa chỉ Chi nhánh 2 (Tiếng Anh)', desc: 'Level 2, 18 Thu Khoa Huan, Ben Thanh, Ho Chi Minh City' },
     { key: 'branch2_address_ja', label: 'Địa chỉ Chi nhánh 2 (Tiếng Nhật)', desc: 'ホーチミン市ベンタイン区トゥコアフアン通り18番地 2階' },
     { key: 'branch2_phone', label: 'Hotline Chi nhánh 2', desc: 'Mặc định: +84 965 718 101' },
+    { key: 'branch2_email', label: 'Email Chi nhánh 2', desc: 'Mặc định: booking2@lentrecotevietnam.com (nhận & phản hồi đặt bàn CN2)' },
     { key: 'branch2_hours_vi', label: 'Giờ mở cửa Chi nhánh 2 (VI)', desc: 'Thứ 2 – Thứ 5: 16:00 – 23:00 | Thứ 6 – CN: 11:00 – 14:00 & 16:00 – 23:00' },
     { key: 'branch2_hours_en', label: 'Giờ mở cửa Chi nhánh 2 (EN)', desc: 'Mon – Thu: 16:00 – 23:00 | Fri – Sun: 11:00 – 14:00 & 16:00 – 23:00' },
     { key: 'branch2_map_url', label: 'Google Maps Embed URL (Chi nhánh 2)', desc: 'Dán link iframe src Google Maps chính thức của 18 Thủ Khoa Huân khi đã có pin Maps.' },

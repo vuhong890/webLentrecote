@@ -50,7 +50,7 @@ export const DEFAULT_BRANCHES = {
     address_vi: 'Lầu 2, 18 Thủ Khoa Huân, Phường Bến Thành, TP. Hồ Chí Minh',
     address_ja: 'ホーチミン市ベンタイン区トゥコアフアン通り18番地 2階',
     phone: '+84 965 718 101',
-    email: 'booking@lentrecotevietnam.com',
+    email: 'booking2@lentrecotevietnam.com',
     hours_en: 'Mon – Thu: 16:00 – 23:00 | Fri – Sun: 11:00 – 14:00 & 16:00 – 23:00',
     hours_vi: 'Thứ 2 – Thứ 5: 16:00 – 23:00 | Thứ 6 – CN: 11:00 – 14:00 & 16:00 – 23:00',
     hours_ja: '月〜木：16:00 – 23:00 | 金〜日：11:00 – 14:00・16:00 – 23:00',

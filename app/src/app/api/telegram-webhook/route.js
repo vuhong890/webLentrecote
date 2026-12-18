@@ -156,6 +156,8 @@ export async function POST(request) {
           const emailRes = await sendEmail({
             to: emailTo,
             subject: `${subjectPrefix}[${branchInfo.name}] Xác nhận đặt bàn - ${formatDateForSheet(reservation.date)}`,
+            branch: branchInfo.key,
+            replyTo: branchInfo.email,
             html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
               <div style="text-align: center; margin-bottom: 20px;">
                 <h2 style="color: #c9a756; text-transform: uppercase;">${branchInfo.name}</h2>
@@ -251,6 +253,8 @@ export async function POST(request) {
           const emailRes = await sendEmail({
             to: emailTo,
             subject: `${subjectPrefix}[${branchInfo.name}] Gợi ý đổi giờ đặt bàn - ${formatDateForSheet(reservation.date)}`,
+            branch: branchInfo.key,
+            replyTo: branchInfo.email,
             html: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
               <div style="text-align: center; margin-bottom: 20px;">
                 <h2 style="color: #c9a756; text-transform: uppercase;">${branchInfo.name}</h2>

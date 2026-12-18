@@ -111,6 +111,11 @@ export default function ContactClient({ initialPageSections = {}, siteSettings =
                       <h4>📞 {t('hotline')}</h4>
                       <p><a href={`tel:${b1.phone.replace(/[^+\d]/g, '')}`}>{b1.phone}</a></p>
                     </div>
+
+                    <div className={styles.infoBlock}>
+                      <h4>📧 {t('email')}</h4>
+                      <p><a href={`mailto:${b1.email}`}>{b1.email}</a></p>
+                    </div>
                   </div>
 
                   <div className={styles.branchDivider}></div>
@@ -133,13 +138,11 @@ export default function ContactClient({ initialPageSections = {}, siteSettings =
                       <h4>📞 {t('hotline')}</h4>
                       <p><a href={`tel:${b2.phone.replace(/[^+\d]/g, '')}`}>{b2.phone}</a></p>
                     </div>
-                  </div>
 
-                  <div className={styles.branchDivider}></div>
-
-                  <div className={styles.infoBlock}>
-                    <h4>📧 {tf(emailSection, 'title', t('email'))}</h4>
-                    <p><a href={`mailto:${b1.email}`}>{b1.email}</a></p>
+                    <div className={styles.infoBlock}>
+                      <h4>📧 {t('email')}</h4>
+                      <p><a href={`mailto:${b2.email}`}>{b2.email}</a></p>
+                    </div>
                   </div>
                 </>
               ) : (

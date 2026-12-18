@@ -124,7 +124,10 @@ Ghi chú (Sinh nhật, ...): ${data.note || 'Không có'}
     await sendTelegramMessage(text, replyMarkup, targetChatId);
 
     const IS_EMAIL_TEST = settings.email_test_mode === 'true';
-    const notificationEmail = IS_EMAIL_TEST ? settings.test_email : settings.notification_email;
+    const branchNotificationEmail = normalizedBranch === BRANCH_KEYS.BRANCH_2
+      ? (settings.branch2_email || branchInfo.email || settings.notification_email)
+      : settings.notification_email;
+    const notificationEmail = IS_EMAIL_TEST ? settings.test_email : branchNotificationEmail;
     const testModePrefix = IS_EMAIL_TEST ? '[TEST MODE] ' : '';
     const testModeWarning = IS_EMAIL_TEST ? '<div style="background-color: #fff1f0; border: 1px solid #ffa39e; padding: 10px; margin-bottom: 20px; color: #cf1322; border-radius: 4px;"><strong>⚠️ LƯU Ý:</strong> Đây là email gửi thử nghiệm (Test Mode). Khách hàng không có thật.</div>' : '';
 
@@ -180,6 +183,8 @@ Ghi chú (Sinh nhật, ...): ${data.note || 'Không có'}
         to: notificationEmail,
         subject,
         html,
+        branch: normalizedBranch,
+        replyTo: branchInfo.email,
       }).catch(err => console.error('Error in sendEmail async:', err));
       console.log(`[Reservation] New booking from ${body.full_name} — notify ${notificationEmail}`);
     }
