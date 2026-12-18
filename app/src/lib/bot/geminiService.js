@@ -134,14 +134,14 @@ export function getGeminiApiKeys() {
 /**
  * Gọi Gemini API với System Instruction, History, Tool Declaration và cơ chế Xoay tua Key (Key Rotation + Failover)
  */
-export async function generateChatReply({ history = [], userMessage, customPrompt = '', activeReservationContext = '', isMultiBranch = false }) {
+export async function generateChatReply({ history = [], userMessage, customPrompt = '', activeReservationContext = '' }) {
   const apiKeys = getGeminiApiKeys();
 
   if (apiKeys.length === 0) {
     throw new Error('Chưa cấu hình GEMINI_API_KEY trong .env.local');
   }
 
-  let systemInstruction = buildSystemInstruction(customPrompt, { isMultiBranch });
+  let systemInstruction = buildSystemInstruction(customPrompt);
   if (activeReservationContext) {
     systemInstruction += '\n\n' + activeReservationContext;
   }
@@ -157,30 +157,9 @@ export async function generateChatReply({ history = [], userMessage, customPromp
 
   // Chỉ cung cấp tool reschedule_booking và cancel_booking khi khách ĐÃ CÓ đơn đặt bàn hiện có trong DB
   const hasActiveReservation = Boolean(activeReservationContext && activeReservationContext.trim());
-  const baseDeclarations = hasActiveReservation
+  const availableDeclarations = hasActiveReservation
     ? BOOKING_TOOL.functionDeclarations
     : BOOKING_TOOL.functionDeclarations.filter(fn => fn.name !== 'reschedule_booking' && fn.name !== 'cancel_booking');
-
-  const availableDeclarations = isMultiBranch
-    ? baseDeclarations.map(fn => {
-        if (fn.name !== 'confirm_booking') return fn;
-        return {
-          ...fn,
-          description: "CHỈ gọi hàm này khi khách muốn ĐẶT BÀN MỚI và ĐÃ CUNG CẤP ĐỦ 6 thông tin bắt buộc (Chi nhánh, Tên, SĐT, Ngày, Giờ, Số khách) VÀ khách ĐÃ XÁC NHẬN ĐỒNG Ý chốt đặt bàn (nhắn 'XÁC NHẬN', 'CONFIRM', 'đúng', 'ok', 'chuẩn', 'yes', 'chính xác'). Tuyệt đối không tự ý gọi khi khách chưa xác nhận hoặc khi khách muốn đổi lịch đơn cũ.",
-          parameters: {
-            ...fn.parameters,
-            properties: {
-              branch: {
-                type: "STRING",
-                description: "Chi nhánh khách đặt: 'branch_1' (L'Entrecôte – Social Meating, 63 Đông Du) hoặc 'branch_2' (L'Entrecôte – Woodfired Meatery, 18 Thủ Khoa Huân)"
-              },
-              ...fn.parameters.properties
-            },
-            required: ["branch", ...fn.parameters.required]
-          }
-        };
-      })
-    : baseDeclarations;
 
   const payload = {
     systemInstruction: {
