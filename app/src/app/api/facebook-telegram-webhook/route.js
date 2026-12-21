@@ -289,9 +289,15 @@ export async function POST(request) {
           + `Cảm ơn anh/chị đã lựa chọn L’Entrecôte – Social Meating.\n`
           + `Nhà hàng rất tiếc rằng khung giờ ${reservation.time} vào ngày ${formattedDate} hiện đã kín bàn. Tuy nhiên, nhà hàng đề xuất khung giờ còn bàn trống lúc ${newTime}.\n\n`
           + `Nếu khung giờ trên phù hợp, anh/chị chỉ cần nhắn "OK" hoặc nhắn tin phản hồi tại đây, hệ thống sẽ tự động xác nhận giữ bàn ngay cho mình nhé ạ!\n`
-          + `L’Entrecôte - Social Meating thành thật xin lỗi vì sự bất tiện này.\n`
-          + `Rất mong sớm được chào đón anh/chị tại L’Entrecôte - Social Meating.\n\n`
-          + `Trân trọng,\nL’Entrecôte – Social Meating`;
+          + `Anh/chị có thể đặt khung giờ tương tự tại L’Entrecôte – Woodfired Meatery (Lầu 2, 18 Thủ Khoa Huân, P. Bến Thành, TP.HCM — Hotline: +84 965 718 101 hoặc đặt bàn tại https://www.lentrecotevietnam.com/reservation).\n\n`
+          + `Trân trọng,\nL’Entrecôte – Social Meating\n`
+          + `———\n`
+          + `Dear ${reservation.full_name || 'Guest'},\n\n`
+          + `Thank you for choosing L’Entrecôte – Social Meating.\n`
+          + `We are sorry that ${reservation.time} on ${formattedDate} is currently fully booked. However, we would be pleased to offer an available table at ${newTime}.\n\n`
+          + `If this time works for you, simply reply "OK" here and we will confirm your reservation right away!\n`
+          + `You may also book a similar time at L’Entrecôte – Woodfired Meatery (Level 2, 18 Thu Khoa Huan, Ben Thanh, HCMC — Hotline: +84 965 718 101 or book at https://www.lentrecotevietnam.com/reservation).\n\n`
+          + `Best regards,\nL’Entrecôte – Social Meating`;
 
         if (isAutoReply) {
           // CHẾ ĐỘ TỰ ĐỘNG

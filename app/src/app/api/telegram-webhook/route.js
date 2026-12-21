@@ -249,6 +249,16 @@ export async function POST(request) {
         if (reservation.email) {
           const emailTo = IS_TEST_MODE ? testEmail : reservation.email;
           const subjectPrefix = IS_TEST_MODE ? '[TEST MODE] ' : '';
+          const branch2Info = getBranchInfo('branch_2', settings);
+          const isBranch1 = branchInfo.key === 'branch_1';
+
+          const branch2SuggestVi = isBranch1
+            ? `<p>Ngoài ra, nếu anh/chị muốn giữ khung giờ ban đầu, anh/chị có thể ghé trải nghiệm chi nhánh mới của nhà hàng là <strong>${branch2Info.name}</strong> tại <strong>${branch2Info.address_vi}</strong> (<a href="https://www.lentrecotevietnam.com/reservation" style="color: #c9a756; text-decoration: none; font-weight: bold;">đặt bàn trực tiếp tại website nhà hàng</a> hoặc hotline <strong>${branch2Info.phone}</strong>).</p>`
+            : '';
+
+          const branch2SuggestEn = isBranch1
+            ? `<p>Alternatively, if you prefer to keep your original dining time, we warmly invite you to visit our new branch, <strong>${branch2Info.name}</strong>, at <strong>${branch2Info.address_en}</strong> (<a href="https://www.lentrecotevietnam.com/reservation" style="color: #c9a756; text-decoration: none; font-weight: bold;">book directly on our website</a> or call <strong>${branch2Info.phone}</strong>).</p>`
+            : '';
 
           const emailRes = await sendEmail({
             to: emailTo,
@@ -264,6 +274,7 @@ export async function POST(request) {
               <p>Cảm ơn anh/chị đã lựa chọn ${branchInfo.name}.</p>
               <p>Nhà hàng rất tiếc rằng khung giờ <strong>${reservation.time}</strong> vào ngày <strong>${formatDateForSheet(reservation.date)}</strong> hiện đã kín bàn. Tuy nhiên, nhà hàng đề xuất khung giờ còn bàn trống lúc <strong>${newTime}</strong>.</p>
               <p>Nếu khung giờ trên phù hợp, anh/chị có thể <a href="https://www.lentrecotevietnam.com/reservation" style="color: #c9a756; text-decoration: none; font-weight: bold;">đặt bàn mới trực tiếp trên website của nhà hàng</a>, hoặc liên hệ hotline <strong>${branchInfo.phone}</strong> để được hỗ trợ đặt bàn mới.</p>
+              ${branch2SuggestVi}
               <p>${branchInfo.name} thành thật xin lỗi vì sự bất tiện này.</p>
               <p>Rất mong sớm được chào đón anh/chị tại ${branchInfo.name}.</p>
               <p>Trân trọng,<br/><strong>${branchInfo.name}</strong></p>
@@ -274,6 +285,7 @@ export async function POST(request) {
               <p>Thank you for choosing ${branchInfo.name}.</p>
               <p>We are sorry to inform you that the requested time <strong>${reservation.time}</strong> on <strong>${formatDateForSheet(reservation.date)}</strong> is currently fully booked. However, we would be pleased to offer you an available alternative time at <strong>${newTime}</strong>.</p>
               <p>If the suggested time works for you, you may <a href="https://www.lentrecotevietnam.com/reservation" style="color: #c9a756; text-decoration: none; font-weight: bold;">make a new reservation directly through our website</a>, or contact our hotline at <strong>${branchInfo.phone}</strong> for assistance with making a new reservation.</p>
+              ${branch2SuggestEn}
               <p>${branchInfo.name} sincerely apologizes for any inconvenience caused.</p>
               <p>We very much look forward to welcoming you soon at ${branchInfo.name}.</p>
               <p>Thank you and Best regards,<br/><strong>${branchInfo.name}</strong></p>
