@@ -18,6 +18,29 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+function splitMessageChunks(text, maxLen) {
+  if (!text || text.length <= maxLen) return [text];
+
+  if (text.includes('\n———\n')) {
+    const sections = text.split('\n———\n').map(s => s.trim()).filter(Boolean);
+    if (sections.every(s => s.length <= maxLen)) {
+      return sections;
+    }
+  }
+
+  const chunks = [];
+  let remaining = text.trim();
+  while (remaining.length > maxLen) {
+    let splitIdx = remaining.lastIndexOf('\n', maxLen);
+    if (splitIdx < maxLen * 0.5) splitIdx = remaining.lastIndexOf(' ', maxLen);
+    if (splitIdx <= 0) splitIdx = maxLen;
+    chunks.push(remaining.slice(0, splitIdx).trim());
+    remaining = remaining.slice(splitIdx).trim();
+  }
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
 /**
  * Gửi tin nhắn Facebook Messenger hoặc Instagram Direct qua Graph API
  */
@@ -38,28 +61,35 @@ async function sendFacebookMessage(psid, text, pageAccessToken, platform = 'face
     ? `https://graph.facebook.com/v27.0/${process.env.INSTAGRAM_ACCOUNT_ID || '17841468830487241'}/messages?access_token=${token}`
     : `https://graph.facebook.com/v27.0/me/messages?access_token=${token}`;
 
-  const bodyPayload = {
-    recipient: { id: psid },
-    message: { 
-      text: text,
-      metadata: 'BOT_AUTOREPLY'
+  const maxLen = isInstagram ? 950 : 1900;
+  const chunks = splitMessageChunks(text, maxLen);
+  let lastData = null;
+
+  for (const chunk of chunks) {
+    const bodyPayload = {
+      recipient: { id: psid },
+      message: { 
+        text: chunk,
+        metadata: 'BOT_AUTOREPLY'
+      }
+    };
+
+    if (!isInstagram) {
+      bodyPayload.messaging_type = 'RESPONSE';
     }
-  };
 
-  if (!isInstagram) {
-    bodyPayload.messaging_type = 'RESPONSE';
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyPayload)
+    });
+    const data = await response.json();
+    if (data.error) {
+      console.error(`Lỗi khi gửi ${platform} message:`, data.error);
+    }
+    lastData = data;
   }
-
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(bodyPayload)
-  });
-  const data = await response.json();
-  if (data.error) {
-    console.error(`Lỗi khi gửi ${platform} message:`, data.error);
-  }
-  return data;
+  return lastData;
 }
 
 /**
@@ -614,7 +644,9 @@ export async function POST(request) {
               // Kiểm tra mẫu tin nhắn tự động từ Telegram (xác nhận giữ bàn / đề xuất đổi giờ)
               if (
                 echoText.includes('Thông tin gửi xe/Parking Information:') ||
-                echoText.includes('hệ thống sẽ tự động xác nhận giữ bàn ngay')
+                echoText.includes('hệ thống sẽ tự động xác nhận giữ bàn ngay') ||
+                echoText.includes('hệ thống tự động xác nhận giữ bàn ngay') ||
+                echoText.includes('simply reply "OK" to confirm right away')
               ) {
                 isBotEcho = true;
               } else {
@@ -635,7 +667,10 @@ export async function POST(request) {
                     .order('created_at', { ascending: false })
                     .limit(3);
 
-                  if (recentBotMsgs?.some(m => (m.content || '').trim() === echoText)) {
+                  if (recentBotMsgs?.some(m => {
+                    const stored = (m.content || '').trim();
+                    return stored === echoText || (echoText.length >= 10 && stored.includes(echoText));
+                  })) {
                     isBotEcho = true;
                   }
                 }

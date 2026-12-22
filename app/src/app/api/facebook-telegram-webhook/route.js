@@ -33,6 +33,30 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+function splitMessageChunks(text, maxLen) {
+  if (!text || text.length <= maxLen) return [text];
+
+  // Ưu tiên tách đôi theo dấu ngăn cách song ngữ "———"
+  if (text.includes('\n———\n')) {
+    const sections = text.split('\n———\n').map(s => s.trim()).filter(Boolean);
+    if (sections.every(s => s.length <= maxLen)) {
+      return sections;
+    }
+  }
+
+  const chunks = [];
+  let remaining = text.trim();
+  while (remaining.length > maxLen) {
+    let splitIdx = remaining.lastIndexOf('\n', maxLen);
+    if (splitIdx < maxLen * 0.5) splitIdx = remaining.lastIndexOf(' ', maxLen);
+    if (splitIdx <= 0) splitIdx = maxLen;
+    chunks.push(remaining.slice(0, splitIdx).trim());
+    remaining = remaining.slice(splitIdx).trim();
+  }
+  if (remaining) chunks.push(remaining);
+  return chunks;
+}
+
 async function sendPlatformMessage(psid, messageText, pageAccessToken, { isInstagram = false, igAccessToken = '', igAccountId = '17841468830487241' } = {}) {
   const token = isInstagram ? (igAccessToken || process.env.INSTAGRAM_ACCESS_TOKEN || pageAccessToken) : pageAccessToken;
   if (!token) {
@@ -43,28 +67,35 @@ async function sendPlatformMessage(psid, messageText, pageAccessToken, { isInsta
     ? `https://graph.facebook.com/v27.0/${igAccountId}/messages?access_token=${token}`
     : `https://graph.facebook.com/v27.0/me/messages?access_token=${token}`;
 
-  const bodyPayload = {
-    recipient: { id: psid },
-    message: {
-      text: messageText,
-      metadata: 'BOT_AUTOREPLY'
+  const maxLen = isInstagram ? 950 : 1900;
+  const chunks = splitMessageChunks(messageText, maxLen);
+  let lastData = null;
+
+  for (const chunk of chunks) {
+    const bodyPayload = {
+      recipient: { id: psid },
+      message: {
+        text: chunk,
+        metadata: 'BOT_AUTOREPLY'
+      }
+    };
+
+    if (!isInstagram) {
+      bodyPayload.messaging_type = 'RESPONSE';
     }
-  };
 
-  if (!isInstagram) {
-    bodyPayload.messaging_type = 'RESPONSE';
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(bodyPayload)
+    });
+    const data = await response.json();
+    if (data.error) {
+      throw new Error(data.error.message);
+    }
+    lastData = data;
   }
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(bodyPayload)
-  });
-  const data = await response.json();
-  if (data.error) {
-    throw new Error(data.error.message);
-  }
-  return data;
+  return lastData;
 }
 
 export async function POST(request) {
@@ -285,19 +316,15 @@ export async function POST(request) {
           .eq('id', reservationId);
 
         const formattedDate = formatDateForSheet(reservation.date);
-        const fbRescheduleText = `Xin chào ${reservation.full_name || 'anh/chị'},\n\n`
-          + `Cảm ơn anh/chị đã lựa chọn L’Entrecôte – Social Meating.\n`
-          + `Nhà hàng rất tiếc rằng khung giờ ${reservation.time} vào ngày ${formattedDate} hiện đã kín bàn. Tuy nhiên, nhà hàng đề xuất khung giờ còn bàn trống lúc ${newTime}.\n\n`
-          + `Nếu khung giờ trên phù hợp, anh/chị chỉ cần nhắn "OK" hoặc nhắn tin phản hồi tại đây, hệ thống sẽ tự động xác nhận giữ bàn ngay cho mình nhé ạ!\n`
-          + `Anh/chị có thể đặt khung giờ tương tự tại L’Entrecôte – Woodfired Meatery (Lầu 2, 18 Thủ Khoa Huân, P. Bến Thành, TP.HCM — Hotline: +84 965 718 101 hoặc đặt bàn tại https://www.lentrecotevietnam.com/reservation).\n\n`
-          + `Trân trọng,\nL’Entrecôte – Social Meating\n`
+        const fbRescheduleText = `Xin chào ${reservation.full_name || 'anh/chị'},\n`
+          + `L’Entrecôte – Social Meating rất tiếc khung giờ ${reservation.time} ngày ${formattedDate} đã kín bàn. Nhà hàng đề xuất khung giờ trống lúc ${newTime}.\n`
+          + `Nếu phù hợp, anh/chị nhắn "OK" tại đây để hệ thống tự động xác nhận giữ bàn ngay nhé ạ!\n`
+          + `Anh/chị có thể đặt khung giờ tương tự tại L’Entrecôte – Woodfired Meatery (18 Thủ Khoa Huân, P. Bến Thành — Hotline: +84 965 718 101 | lentrecotevietnam.com/reservation).\n`
           + `———\n`
-          + `Dear ${reservation.full_name || 'Guest'},\n\n`
-          + `Thank you for choosing L’Entrecôte – Social Meating.\n`
-          + `We are sorry that ${reservation.time} on ${formattedDate} is currently fully booked. However, we would be pleased to offer an available table at ${newTime}.\n\n`
-          + `If this time works for you, simply reply "OK" here and we will confirm your reservation right away!\n`
-          + `You may also book a similar time at L’Entrecôte – Woodfired Meatery (Level 2, 18 Thu Khoa Huan, Ben Thanh, HCMC — Hotline: +84 965 718 101 or book at https://www.lentrecotevietnam.com/reservation).\n\n`
-          + `Best regards,\nL’Entrecôte – Social Meating`;
+          + `Dear ${reservation.full_name || 'Guest'},\n`
+          + `Sorry, ${reservation.time} on ${formattedDate} at L’Entrecôte – Social Meating is fully booked. We can offer an available table at ${newTime}.\n`
+          + `If this works, simply reply "OK" to confirm right away!\n`
+          + `You may also book a similar time at L’Entrecôte – Woodfired Meatery (18 Thu Khoa Huan, Ben Thanh — Hotline: +84 965 718 101 | lentrecotevietnam.com/reservation).`;
 
         if (isAutoReply) {
           // CHẾ ĐỘ TỰ ĐỘNG
