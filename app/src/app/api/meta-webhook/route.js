@@ -3,6 +3,8 @@ import { createClient } from '@supabase/supabase-js';
 import { generateChatReply } from '@/lib/bot/geminiService';
 import { handleConfirmBooking, handleRescheduleBooking, handleCancelBooking, formatDateForSheet } from '@/lib/bot/bookingHandler';
 
+export const maxDuration = 60;
+
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const serviceClient = createClient(supabaseUrl, serviceKey);
@@ -16,6 +18,37 @@ function escapeHtml(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+/**
+ * Tra cứu tên tài khoản / @username của khách từ Meta Graph API (chủ yếu cho Instagram)
+ */
+async function fetchCustomerProfile(psid, pageAccessToken, platform = 'facebook') {
+  if (!psid) return null;
+  const isInstagram = platform === 'instagram';
+  const token = isInstagram
+    ? (pageAccessToken || process.env.INSTAGRAM_ACCESS_TOKEN)
+    : (pageAccessToken || process.env.FACEBOOK_PAGE_ACCESS_TOKEN);
+  if (!token) return null;
+
+  const fields = isInstagram ? 'name,username' : 'name,first_name,last_name';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const res = await fetch(`https://graph.facebook.com/v27.0/${psid}?fields=${fields}&access_token=${token}`, {
+      signal: controller.signal
+    });
+    const data = await res.json();
+    if (data.error) return null;
+    const name = data.name || `${data.first_name || ''} ${data.last_name || ''}`.trim();
+    const username = data.username || '';
+    if (!name && !username) return null;
+    return { name, username };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function splitMessageChunks(text, maxLen) {
@@ -439,11 +472,15 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       const bookingArgs = aiResult.functionCall.args;
       console.log('🎉 Gemini kích hoạt chốt bàn mới:', bookingArgs);
 
+      // Lấy tên tài khoản IG/FB (nếu có) để hiển thị rõ trên Telegram
+      const profile = isInstagram ? await fetchCustomerProfile(senderPsid, pageAccessToken, platform) : null;
+
       // Tạo đơn và bắn sang Telegram
       await handleConfirmBooking({
         bookingData: bookingArgs,
         senderPsid: senderPsid,
-        platform: platform
+        platform: platform,
+        customerProfile: profile
       });
 
       // Tin nhắn chào kết thúc (lưu DB trước khi gửi để lọc echo Instagram)
@@ -495,14 +532,27 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       // Tạm dừng Bot 12 giờ để nhường nhân viên xử lý
       await handleHumanHandover(senderPsid, '', platform);
 
-      // Bắn cảnh báo sang Group Telegram, chỉ rõ kênh FACEBOOK hoặc INSTAGRAM
+      // Bắn cảnh báo sang Group Telegram, chỉ rõ kênh FACEBOOK hoặc INSTAGRAM và tên tài khoản
       const botToken = process.env.FACEBOOK_TELEGRAM_BOT_TOKEN;
       if (botToken && teleChatId) {
         try {
           const channelBadge = isInstagram ? 'INSTAGRAM' : 'FACEBOOK';
-          const customerLabel = activeReservation?.full_name
-            ? `${escapeHtml(activeReservation.full_name)} (${escapeHtml(activeReservation.phone || 'Chưa có SĐT')})`
-            : `Khách ${channelBadge} (PSID: <code>${escapeHtml(senderPsid)}</code>)`;
+          const profile = await fetchCustomerProfile(senderPsid, pageAccessToken, platform);
+          const accountLabel = profile
+            ? (profile.username
+                ? (profile.name ? `${escapeHtml(profile.name)} (@${escapeHtml(profile.username)})` : `@${escapeHtml(profile.username)}`)
+                : escapeHtml(profile.name))
+            : null;
+
+          let customerLabel;
+          if (activeReservation?.full_name) {
+            const extra = accountLabel ? ` — ${accountLabel}` : '';
+            customerLabel = `${escapeHtml(activeReservation.full_name)} (${escapeHtml(activeReservation.phone || 'Chưa có SĐT')})${extra}`;
+          } else if (accountLabel) {
+            customerLabel = accountLabel;
+          } else {
+            customerLabel = `Khách ${channelBadge} (chưa có tên — xem tin mới nhất trong hộp thư)`;
+          }
 
           const teleMsg = `🙋‍♂️ <b>CẦN NHÂN VIÊN HỖ TRỢ TRỰC TIẾP — KÊNH ${channelBadge}</b>\n\n` +
             `👤 <b>Khách hàng:</b> ${customerLabel}\n` +

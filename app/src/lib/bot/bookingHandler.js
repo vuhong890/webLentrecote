@@ -49,7 +49,7 @@ function escapeHtml(str) {
 /**
  * Xử lý tạo đơn đặt bàn và bắn thông báo Telegram
  */
-export async function handleConfirmBooking({ bookingData, senderPsid, platform = 'facebook' }) {
+export async function handleConfirmBooking({ bookingData, senderPsid, platform = 'facebook', customerProfile = null }) {
   const botToken = process.env.FACEBOOK_TELEGRAM_BOT_TOKEN;
   let chatId = process.env.TELEGRAM_CHAT_ID;
   let isTestMode = false;
@@ -105,26 +105,28 @@ export async function handleConfirmBooking({ bookingData, senderPsid, platform =
   // 2. Gửi thông báo đến Telegram cho nhân viên
   if (botToken && chatId) {
     try {
-      const shortId = reservationId.slice(0, 8);
       const testPrefix = isTestMode ? '🧪 <b>[TEST MODE]</b>\n' : '';
+      const channelTag = platform === 'instagram' ? 'IG' : 'FB';
+      const igHandleLine = customerProfile?.username
+        ? `📱 <b>Tài khoản IG:</b> @${escapeHtml(customerProfile.username)}\n`
+        : '';
       
       const messageText = 
-        `${testPrefix}🔔 <b>YÊU CẦU ĐẶT BÀN MỚI TỪ AI BOT (${platform.toUpperCase()})</b>\n\n` +
+        `${testPrefix}🔔 <b>Đặt bàn ${channelTag}</b>\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(bookingData.customer_name)}\n` +
+        igHandleLine +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(bookingData.phone_number)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(bookingData.booking_date)}\n` +
         `⏰ <b>Giờ:</b> ${escapeHtml(formattedTime)}\n` +
         `👥 <b>Số khách:</b> ${bookingData.guest_count} người\n` +
-        `📝 <b>Ghi chú:</b> ${escapeHtml(bookingData.notes || 'Không có')}\n` +
-        `🆔 <b>ID Đơn:</b> <code>${reservationId}</code>\n` +
-        `💬 <b>PSID:</b> <code>${senderPsid || 'N/A'}</code>\n\n` +
+        `📝 <b>Ghi chú:</b> ${escapeHtml(bookingData.notes || 'Không có')}\n\n` +
         `<i>Vui lòng chọn thao tác bên dưới:</i>`;
 
       const replyMarkup = {
         inline_keyboard: [
           [
-            { text: `✅ Yes (${shortId})`, callback_data: `confirm_${reservationId}` },
-            { text: `🔄 Reschedule (${shortId})`, callback_data: `reschedule_${reservationId}` }
+            { text: '✅ Yes', callback_data: `confirm_${reservationId}` },
+            { text: '🔄 Reschedule', callback_data: `reschedule_${reservationId}` }
           ]
         ]
       };
@@ -229,26 +231,24 @@ export async function handleRescheduleBooking({ rescheduleData, senderPsid, plat
   // 2. Gửi thông báo đến Telegram cho nhân viên
   if (botToken && chatId) {
     try {
-      const shortId = reservation.id.slice(0, 8);
       const testPrefix = isTestMode ? '🧪 <b>[TEST MODE]</b>\n' : '';
+      const channelTag = platform === 'instagram' ? 'IG' : 'FB';
 
       const messageText = 
-        `${testPrefix}🔄 <b>KHÁCH YÊU CẦU ĐỔI GIỜ ĐẶT BÀN (${platform.toUpperCase()})</b>\n\n` +
+        `${testPrefix}🔄 <b>Đổi giờ ${channelTag}</b>\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(customerName)}\n` +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(phoneNumber)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(displayDate)}\n` +
         `⏰ <b>Giờ cũ:</b> ${escapeHtml(oldTime)} ➔ <b>Giờ mới:</b> <b>${escapeHtml(newTime)}</b>\n` +
         `👥 <b>Số khách:</b> ${guestCount} người\n` +
-        `📝 <b>Ghi chú:</b> ${escapeHtml(rescheduleData.notes || 'Khách nhắn xin dời lịch trên chat')}\n` +
-        `🆔 <b>ID Đơn:</b> <code>${reservation.id}</code>\n` +
-        `💬 <b>PSID:</b> <code>${senderPsid || reservation.psid || 'N/A'}</code>\n\n` +
+        `📝 <b>Ghi chú:</b> ${escapeHtml(rescheduleData.notes || 'Khách nhắn xin dời lịch trên chat')}\n\n` +
         `<i>Vui lòng chọn thao tác bên dưới:</i>`;
 
       const replyMarkup = {
         inline_keyboard: [
           [
-            { text: `✅ Xác nhận giờ mới (${shortId})`, callback_data: `confirm_${reservation.id}` },
-            { text: `🔄 Đề xuất giờ khác (${shortId})`, callback_data: `reschedule_${reservation.id}` }
+            { text: '✅ Xác nhận giờ mới', callback_data: `confirm_${reservation.id}` },
+            { text: '🔄 Đề xuất giờ khác', callback_data: `reschedule_${reservation.id}` }
           ]
         ]
       };
@@ -361,16 +361,15 @@ export async function handleCancelBooking({ reservationId, reason = '', senderPs
   if (botToken && chatId) {
     try {
       const testPrefix = isTestMode ? '🧪 <b>[TEST MODE]</b>\n' : '';
+      const channelTag = platform === 'instagram' ? 'IG' : 'FB';
       const messageText = 
-        `${testPrefix}❌ <b>KHÁCH BÁO HUỶ ĐẶT BÀN (${platform.toUpperCase()})</b>\n\n` +
+        `${testPrefix}❌ <b>Huỷ bàn ${channelTag}</b>\n` +
         `👤 <b>Khách hàng:</b> ${escapeHtml(customerName)}\n` +
         `📞 <b>Số điện thoại:</b> ${escapeHtml(phoneNumber)}\n` +
         `📅 <b>Ngày:</b> ${escapeHtml(displayDate)}\n` +
         `⏰ <b>Giờ đặt:</b> ${escapeHtml(reservation.time)}\n` +
         `👥 <b>Số khách:</b> ${reservation.guests} người\n` +
-        `💬 <b>Lý do:</b> ${escapeHtml(cancelReason)}\n` +
-        `🆔 <b>ID Đơn:</b> <code>${reservation.id}</code>\n` +
-        `💬 <b>PSID:</b> <code>${senderPsid || reservation.psid || 'N/A'}</code>\n\n` +
+        `💬 <b>Lý do:</b> ${escapeHtml(cancelReason)}\n\n` +
         `⚠️ <b>LƯU Ý NHÂN VIÊN:</b> Bàn đã được huỷ trên hệ thống. Nhân viên vui lòng kiểm tra và sửa/xóa dòng đặt bàn này trên file Google Sheet!`;
 
       await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {

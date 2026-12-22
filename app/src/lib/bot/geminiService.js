@@ -178,17 +178,32 @@ export async function generateChatReply({ history = [], userMessage, customPromp
   };
 
   const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
-  const fallbackCandidates = ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-2.5-flash'];
+  // Ưu tiên từ model cao nhất xuống thấp; chỉ hạ model khi các model cao thực sự lỗi/quá tải (503/timeout)
+  const fallbackCandidates = [
+    'gemini-3.5-flash',
+    'gemini-3.8-flash',
+    'gemini-3.7-flash',
+    'gemini-3.6-flash',
+    'gemini-3-flash-preview',
+    'gemini-2.5-flash',
+  ];
   const modelsToTry = [primaryModel, ...fallbackCandidates.filter(m => m !== primaryModel)];
 
-  const callModelWithKey = async (model, key) => {
+  const callModelWithKey = async (model, key, timeoutMs = 6000) => {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    return await res.json();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
   };
 
   // Xác định vị trí key bắt đầu theo Round-Robin để chia đều tải
@@ -227,8 +242,10 @@ export async function generateChatReply({ history = [], userMessage, customPromp
           break;
         }
       } catch (networkErr) {
-        lastError = { message: networkErr.message };
-        console.warn(`[Gemini Rotation] Key #${currentKeyIdx + 1} (${maskedKey}) lỗi mạng:`, networkErr.message);
+        const isTimeout = networkErr?.name === 'AbortError';
+        lastError = { message: isTimeout ? `Timeout (${model})` : networkErr.message };
+        console.warn(`[Gemini Rotation] Key #${currentKeyIdx + 1} (${maskedKey}) | Model ${model} ${isTimeout ? 'timeout 6s -> chuyển model kế tiếp' : 'lỗi mạng: ' + networkErr.message}`);
+        if (isTimeout) continue; // Timeout do model quá tải -> thử model cao tiếp theo ngay
         break;
       }
     }
