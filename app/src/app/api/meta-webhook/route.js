@@ -217,9 +217,21 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
       conv = newConv;
     }
 
-    // 2. Kiểm tra Human Handover: Nếu nhân viên đang chat tay (paused_until còn hiệu lực) -> bỏ qua
+    // 2. Kiểm tra Human Handover: Nếu nhân viên đang chat tay (paused_until còn hiệu lực) ->
+    // Vẫn lưu tin nhắn của khách vào bot_messages để giữ trọn vẹn ngữ cảnh 2 chiều khi Bot hoạt động lại, rồi dừng (không trả lời)
     if (conv?.paused_until && new Date(conv.paused_until) > new Date()) {
-      console.log(`Bot đang tạm dừng do nhân viên chat tay với PSID ${senderPsid}`);
+      if (conv?.id && text && text.trim()) {
+        try {
+          await serviceClient.from('bot_messages').insert([{
+            conversation_id: conv.id,
+            role: 'user',
+            content: text.trim()
+          }]);
+        } catch (saveErr) {
+          console.error('Lỗi lưu tin nhắn khách khi bot đang tạm dừng:', saveErr);
+        }
+      }
+      console.log(`Bot đang tạm dừng do nhân viên chat tay với PSID ${senderPsid} (đã lưu ngữ cảnh tin nhắn khách)`);
       return;
     }
 
