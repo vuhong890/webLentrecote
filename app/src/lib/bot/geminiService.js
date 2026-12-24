@@ -177,19 +177,21 @@ export async function generateChatReply({ history = [], userMessage, customPromp
     }
   };
 
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
-  // Ưu tiên từ model cao nhất xuống thấp; chỉ hạ model khi các model cao thực sự lỗi/quá tải (503/timeout)
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  // Ưu tiên từ model cao nhất xuống thấp; chỉ hạ model khi cả 2 key đều lỗi/quá tải/hết quota ở model cao
   const fallbackCandidates = [
-    'gemini-3.5-flash',
     'gemini-3.8-flash',
-    'gemini-3.7-flash',
-    'gemini-3.6-flash',
+    'gemini-3.5-flash',
     'gemini-3-flash-preview',
     'gemini-2.5-flash',
   ];
-  const modelsToTry = [primaryModel, ...fallbackCandidates.filter(m => m !== primaryModel)];
+  // Đưa gemini-3.8-flash lên đầu trước gemini-3.5-flash vì 3.8 cao hơn và ổn định hơn
+  const modelsToTry = [...new Set([
+    ...(primaryModel === 'gemini-3.5-flash' ? ['gemini-3.8-flash', 'gemini-3.5-flash'] : [primaryModel]),
+    ...fallbackCandidates,
+  ])];
 
-  const callModelWithKey = async (model, key, timeoutMs = 6000) => {
+  const callModelWithKey = async (model, key, timeoutMs = 5500) => {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -212,15 +214,19 @@ export async function generateChatReply({ history = [], userMessage, customPromp
 
   let data = null;
   let lastError = null;
+  const invalidKeys = new Set();
 
-  // Thử xoay tua qua từng API Key; với mỗi Key thử primaryModel rồi fallbackModel
+  // Duyệt theo MODEL TRƯỚC (từ cao xuống thấp), mỗi model thử xoay tua qua các API Key còn hợp lệ.
+  // Lưu ý: Quota 429 của Google tính THEO TỪNG MODEL (không phải theo Key), nên gặp 429 ở 1 model
+  // phải tiếp tục thử model khác trên cùng Key chứ KHÔNG bỏ qua Key!
   outerLoop:
-  for (let i = 0; i < apiKeys.length; i++) {
-    const currentKeyIdx = (startIdx + i) % apiKeys.length;
-    const currentKey = apiKeys[currentKeyIdx];
-    const maskedKey = `${currentKey.slice(0, 8)}...${currentKey.slice(-4)}`;
+  for (const model of modelsToTry) {
+    for (let i = 0; i < apiKeys.length; i++) {
+      const currentKeyIdx = (startIdx + i) % apiKeys.length;
+      const currentKey = apiKeys[currentKeyIdx];
+      if (invalidKeys.has(currentKey)) continue;
 
-    for (const model of modelsToTry) {
+      const maskedKey = `${currentKey.slice(0, 8)}...${currentKey.slice(-4)}`;
       try {
         const resData = await callModelWithKey(model, currentKey);
         if (!resData.error) {
@@ -230,23 +236,20 @@ export async function generateChatReply({ history = [], userMessage, customPromp
 
         lastError = resData.error;
         const status = resData.error.code || resData.error.status;
-        console.warn(`[Gemini Rotation] Key #${currentKeyIdx + 1} (${maskedKey}) | Model ${model} gặp lỗi (${status}): ${resData.error.message}`);
+        console.warn(`[Gemini Rotation] Model ${model} | Key #${currentKeyIdx + 1} (${maskedKey}) lỗi (${status}): ${resData.error.message}`);
 
-        // Nếu lỗi liên quan đến API Key không hợp lệ hoặc hết Quota (400 API_KEY_INVALID, 403, 429),
-        // nhảy ngay sang Key tiếp theo thay vì thử model khác trên cùng Key lỗi
+        // Chỉ đánh dấu bỏ qua Key nếu bản thân API Key không hợp lệ / bị khóa (403, API_KEY_INVALID)
         if (
-          resData.error.code === 429 ||
           resData.error.code === 403 ||
-          (resData.error.message && /API key not valid|quota|rate limit|RESOURCE_EXHAUSTED/i.test(resData.error.message))
+          (resData.error.message && /API key not valid|API_KEY_INVALID/i.test(resData.error.message))
         ) {
-          break;
+          invalidKeys.add(currentKey);
         }
       } catch (networkErr) {
         const isTimeout = networkErr?.name === 'AbortError';
         lastError = { message: isTimeout ? `Timeout (${model})` : networkErr.message };
-        console.warn(`[Gemini Rotation] Key #${currentKeyIdx + 1} (${maskedKey}) | Model ${model} ${isTimeout ? 'timeout 6s -> chuyển model kế tiếp' : 'lỗi mạng: ' + networkErr.message}`);
-        if (isTimeout) continue; // Timeout do model quá tải -> thử model cao tiếp theo ngay
-        break;
+        console.warn(`[Gemini Rotation] Model ${model} | Key #${currentKeyIdx + 1} (${maskedKey}) ${isTimeout ? 'timeout -> chuyển tiếp' : 'lỗi mạng: ' + networkErr.message}`);
+        if (isTimeout) break; // Nếu model đang treo toàn cầu, chuyển ngay sang model kế tiếp thay vì đợi timeout ở Key thứ 2
       }
     }
   }
