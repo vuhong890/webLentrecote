@@ -161,7 +161,7 @@ export const knowledgeBase = [
   },
   {
     "question": "Nhà hàng có phụ thu vào dịp Lễ không?",
-    "answer": "Dạ, vào các ngày lễ, Tết, nhà hàng có áp dụng mức phụ thu 10% trên tổng hóa đơn (chưa bao gồm thuế VAT theo quy định) ạ. Nếu Anh/Chị cần hỗ trợ thêm thông tin gì, cứ nhắn em nhé ạ!\n———\nPlease note that a 10% holiday surcharge applies on public holidays and Tet (prices are excluding VAT). Please let us know if you need any further assistance!"
+    "answer": "Dạ, nhà hàng có áp dụng mức phụ thu 10% trên tổng hóa đơn (chưa bao gồm thuế VAT theo quy định) đối với các dịp lễ, Tết sau:\n• Tết Dương lịch (01/01)\n• Giỗ Tổ Hùng Vương (10/03 Âm lịch)\n• Ngày Giải phóng miền Nam (30/04) & Ngày Quốc tế Lao động (01/05)\n• Ngày Quốc khánh (02/09)\nNếu Anh/Chị cần hỗ trợ thêm thông tin gì, cứ nhắn em nhé ạ!\n———\nYes, a 10% surcharge applies to the total bill (excluding statutory VAT) on the following holidays:\n• New Year's Day (Jan 1)\n• Hung Kings' Commemoration Day (10th day of the 3rd lunar month)\n• Reunification Day (Apr 30) & Labor Day (May 1)\n• National Day (Sep 2)\nPlease let us know if you need any further assistance!"
   }
 ];
 
