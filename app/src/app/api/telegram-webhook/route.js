@@ -230,9 +230,9 @@ export async function POST(request) {
           inline_keyboard.push(row);
         }
         const msgText = `Vui lòng chọn khung giờ mới cho khách hàng:\n` +
-                        `📍 Chi nhánh: ${branchInfo.name}\n` +
                         `👤 Tên: ${reservation.full_name}\n` +
                         `📞 SĐT: ${reservation.phone || 'Không có'}\n` +
+                        `👥 Số khách: ${reservation.guests || 0} người\n` +
                         `📅 Lịch cũ: ${reservation.time} - ${formatDateForSheet(reservation.date)}`;
         
         await sendTelegramMessage(msgText, { inline_keyboard }, chatId);

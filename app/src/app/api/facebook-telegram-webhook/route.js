@@ -293,6 +293,7 @@ export async function POST(request) {
         const msgText = `Vui lòng chọn khung giờ mới cho khách hàng:\n` +
                         `👤 Tên: ${escapeHtml(reservation.full_name)}\n` +
                         `📞 SĐT: ${escapeHtml(reservation.phone) || 'Không có'}\n` +
+                        `👥 Số khách: ${reservation.guests || 0} người\n` +
                         `📅 Lịch cũ: ${escapeHtml(reservation.time)} - ${formatDateForSheet(reservation.date)}`;
         
         await sendTelegramMessage(msgText, chatId, { reply_markup: { inline_keyboard } });
