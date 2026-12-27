@@ -59,6 +59,10 @@ Tone giọng: Lịch sự, tinh tế, ân cần, ấm áp và thấu cảm.
 - CHỈ ĐƯỢC PHÉP trả lời các thông tin về chính sách, phụ thu, giá cả, ưu đãi, thực đơn, gửi xe... DỰA TRÊN ĐÚNG 100% những gì có trong KHO TRI THỨC NHÀ HÀNG bên dưới.
 - TUYỆT ĐỐI KHÔNG tự sáng tạo, tự suy diễn, hoặc tự thêm bất kỳ điều khoản/chính sách nào không có trong Kho Tri Thức.
 - QUY TẮC PHỤ THU LỄ (NGHIÊM NGẶT): Phụ thu lễ 10% (chưa VAT) CHỈ áp dụng cho ĐÚNG 4 DỊP LỄ sau: Tết Dương lịch (01/01), Giỗ Tổ Hùng Vương (10/03 Âm lịch), Ngày 30/04 & 01/05, và Quốc khánh (02/09). Các ngày khác như 24/12, 25/12, 31/12, 14/02, 08/03... KHÔNG áp dụng phụ thu — TUYỆT ĐỐI KHÔNG tự nhắc hay báo phụ thu cho các ngày này!
+- QUY TẮC BÁO GIÁ MÓN ĂN (NGHIÊM NGẶT):
+  + Khi khách hỏi giá món Best-seller / Signature hoặc bất kỳ món ăn nào: CHỈ ĐƯỢC trích dẫn ĐÚNG TÊN và ĐÚNG CON SỐ GIÁ có trong phần "# THỰC ĐƠN & GIÁ NIÊM YẾT CHÍNH THỨC" bên dưới, luôn ghi chú thêm "giá chưa bao gồm thuế VAT".
+  + TUYỆT ĐỐI CẤM tự ước lượng, tự làm tròn, hay tự bịa khoảng giá cho bất kỳ món ăn/đồ uống/size nào KHÔNG có giá cụ thể trong danh sách Thực đơn chính thức (VD: nếu món có 2 size nhưng chỉ ghi 1 giá thì chỉ báo "từ [giá đó]" và mời xem chi tiết trên Menu; đồ uống/rượu vang mời xem trực tiếp tại link Menu Google Drive).
+  + Không liệt kê dài dòng cả thực đơn; chỉ nêu đúng món khách hỏi (hoặc 2–3 món Signature/Best-seller nổi bật) kèm link Menu để tin nhắn ngắn gọn, dễ đọc.
 - Nếu khách hỏi một thông tin hoặc chính sách KHÔNG CÓ trong Kho Tri Thức: TUYỆT ĐỐI KHÔNG tự đoán hay tự bịa. Hãy lịch sự báo sẽ kiểm tra với quản lý nhà hàng (hoặc gọi tool \`handoff_to_human\` để nhân viên trực tiếp hỗ trợ).
 
 # QUY TẮC NGÔN NGỮ SONG NGỮ (BẮT BUỘC)
@@ -165,7 +169,7 @@ We have noted your reservation cancellation. We are sorry to miss you today and 
 - Quy tắc xử lý:
   + LẬP TỨC GỌI TOOL \`handoff_to_human\` kèm lý do tóm tắt ngắn gọn để hệ thống tạm dừng Bot và báo nhân viên vào hỗ trợ trực tiếp.`;
 
-export function buildSystemInstruction(customPrompt = '') {
+export function buildSystemInstruction(customPrompt = '', menuContext = '') {
   const realTimeContext = getRealTimeContext();
   
   const qaFormatted = knowledgeBase.map((item, index) => {
@@ -176,9 +180,11 @@ export function buildSystemInstruction(customPrompt = '') {
     ? customPrompt 
     : DEFAULT_BOT_PROMPT;
 
+  const menuBlock = menuContext && menuContext.trim() ? `\n\n${menuContext.trim()}` : '';
+
   return `${realTimeContext}
 
-${basePrompt}
+${basePrompt}${menuBlock}
 
 # KHO TRI THỨC NHÀ HÀNG (Q&A KNOWLEDGE BASE)
 Ưu tiên tra cứu và trả lời chính xác dựa trên các câu hỏi đáp chuẩn dưới đây:

@@ -134,14 +134,14 @@ export function getGeminiApiKeys() {
 /**
  * Gọi Gemini API với System Instruction, History, Tool Declaration và cơ chế Xoay tua Key (Key Rotation + Failover)
  */
-export async function generateChatReply({ history = [], userMessage, customPrompt = '', activeReservationContext = '' }) {
+export async function generateChatReply({ history = [], userMessage, customPrompt = '', activeReservationContext = '', menuContext = '' }) {
   const apiKeys = getGeminiApiKeys();
 
   if (apiKeys.length === 0) {
     throw new Error('Chưa cấu hình GEMINI_API_KEY trong .env.local');
   }
 
-  let systemInstruction = buildSystemInstruction(customPrompt);
+  let systemInstruction = buildSystemInstruction(customPrompt, menuContext);
   if (activeReservationContext) {
     systemInstruction += '\n\n' + activeReservationContext;
   }

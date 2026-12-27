@@ -1,6 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { generateChatReply } from '@/lib/bot/geminiService';
+import { getLiveMenuContext } from '@/lib/bot/menuContext';
 import { handleConfirmBooking, handleRescheduleBooking, handleCancelBooking, formatDateForSheet } from '@/lib/bot/bookingHandler';
 
 export const maxDuration = 60;
@@ -470,13 +471,15 @@ async function processIncomingMessage({ senderPsid, text, platform }) {
 `;
     }
 
-    // 5. Gọi Gemini AI sinh câu trả lời
+    // 5. Lấy thực đơn sống từ Website (cache 5 phút) & gọi Gemini AI sinh câu trả lời
+    const menuContext = await getLiveMenuContext({ branch: 'branch_1' });
     console.log(`🤖 Đang gọi Gemini AI cho khách ${senderPsid}: "${combinedText}"`);
     const aiResult = await generateChatReply({ 
       history, 
       userMessage: combinedText, 
       customPrompt: botCustomPrompt,
-      activeReservationContext
+      activeReservationContext,
+      menuContext
     });
 
     // 6. Xử lý kết quả trả về
