@@ -86,7 +86,7 @@ const BOOKING_TOOL = {
     },
     {
       name: "handoff_to_human",
-      description: "CHỈ gọi hàm này khi gặp tình huống ngoại lệ/phức tạp vượt quá khả năng xử lý của Bot mà bắt buộc cần Quản lý hoặc Nhân viên nhà hàng trực tiếp vào trả lời (ví dụ: khách xin ngồi lại lâu hơn giờ rời bàn, thương lượng ngoại lệ, khiếu nại, không hài lòng, hoặc khách nhắn dấu hỏi bối rối '????'). KHÔNG gọi cho các câu hỏi thông thường về menu, giá, gửi xe, giờ mở cửa, Halal hay đặt bàn bình thường.",
+      description: "Gọi hàm này khi: (1) Khách hỏi kiểm tra tình trạng bàn trống ('còn bàn không?') và ĐÃ cung cấp ĐỦ CẢ 3 THÔNG TIN: Ngày, Giờ cụ thể và Số lượng khách (KHÔNG gọi nếu khách chưa nói giờ cụ thể — hãy hỏi giờ trước!); HOẶC (2) Gặp tình huống ngoại lệ/phức tạp vượt ngoài phạm vi Bot (xin ngồi lại lâu hơn giờ rời bàn, khiếu nại, không hài lòng, câu hỏi chính sách ngoài Kho Tri Thức). KHÔNG gọi cho câu hỏi thông thường về menu, giá, gửi xe, giờ mở cửa, Halal hay khi khách chủ động đặt bàn mới.",
       parameters: {
         type: "OBJECT",
         properties: {
