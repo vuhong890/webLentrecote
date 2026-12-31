@@ -1,36 +1,20 @@
 import nodemailer from 'nodemailer';
 
-// Create transporters outside the function to reuse connection pools.
-// This prevents Gmail from dropping connections when multiple emails are sent quickly.
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  pool: true,
-  maxConnections: 5,
-  maxMessages: 100,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const transporter2 = process.env.EMAIL_USER_2 && process.env.EMAIL_PASS_2
-  ? nodemailer.createTransport({
-      service: 'gmail',
-      pool: true,
-      maxConnections: 5,
-      maxMessages: 100,
-      auth: {
-        user: process.env.EMAIL_USER_2,
-        pass: process.env.EMAIL_PASS_2,
-      },
-    })
-  : null;
+function isTransientSmtpError(error) {
+  const code = Number(error?.responseCode);
+  const msg = String(error?.message || '');
+  return (
+    (code >= 400 && code < 500) ||
+    /\b451\b|\b421\b|temporarily rejected|ECONNRESET|ETIMEDOUT|ESOCKET|ECONNECTION/i.test(msg)
+  );
+}
 
 export const sendEmail = async ({ to, subject, html, text, branch = 'branch_1', replyTo = null }) => {
   const isBranch2 = branch === 'branch_2';
-  const useBranch2Smtp = isBranch2 && Boolean(transporter2 && process.env.EMAIL_USER_2 && process.env.EMAIL_PASS_2);
+  const useBranch2Smtp = isBranch2 && Boolean(process.env.EMAIL_USER_2 && process.env.EMAIL_PASS_2);
 
-  const activeTransporter = useBranch2Smtp ? transporter2 : transporter;
   const senderUser = useBranch2Smtp ? process.env.EMAIL_USER_2 : process.env.EMAIL_USER;
   const senderPass = useBranch2Smtp ? process.env.EMAIL_PASS_2 : process.env.EMAIL_PASS;
 
@@ -61,11 +45,35 @@ export const sendEmail = async ({ to, subject, html, text, branch = 'branch_1', 
     html,
   };
 
-  try {
-    const info = await activeTransporter.sendMail(mailOptions);
-    return { success: true, info };
-  } catch (error) {
-    console.error('Error sending email:', error);
-    return { success: false, error };
+  // Không dùng pool trên Vercel Serverless (tránh socket cũ bị treo gây lỗi 451 4.3.0)
+  // Tự động thử lại tối đa 2 lần (cách nhau 1.5s) nếu Gmail báo lỗi tạm 4xx
+  const maxAttempts = 3;
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const activeTransporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: senderUser,
+        pass: senderPass,
+      },
+    });
+
+    try {
+      const info = await activeTransporter.sendMail(mailOptions);
+      return { success: true, info };
+    } catch (error) {
+      lastError = error;
+      console.error(`Error sending email (attempt ${attempt}/${maxAttempts}):`, error?.message || error);
+      if (attempt < maxAttempts && isTransientSmtpError(error)) {
+        await sleep(1500 * attempt);
+        continue;
+      }
+      break;
+    } finally {
+      activeTransporter.close();
+    }
   }
+
+  return { success: false, error: lastError };
 };

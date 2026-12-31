@@ -296,11 +296,13 @@ export async function POST(request) {
 
           if (!emailRes.success) {
             errorMsg = `Lỗi gửi mail đổi giờ: ${emailRes.error?.message || emailRes.error}`;
+            replyText = `❌ Chưa gửi được mail đề xuất đổi sang ${newTime} cho khách hàng. Vui lòng bấm lại nút giờ bên trên!\n(Bởi: ${userFullName})`;
+            if (IS_TEST_MODE) replyText += ' [TEST MODE]';
           }
         }
 
         // Do not update DB or push to Google Sheets for newtime (still pending)
-        if (cbQueryId) await answerTelegramCallbackQuery(cbQueryId, `Đã báo đổi sang ${newTime}!`);
+        if (cbQueryId) await answerTelegramCallbackQuery(cbQueryId, errorMsg ? `Gửi mail lỗi, vui lòng bấm lại!` : `Đã báo đổi sang ${newTime}!`);
         if (messageId) await replyToTelegramMessage(messageId, replyText, chatId);
         if (errorMsg && chatId) await sendTelegramMessage(`⚠️ <b>Cảnh báo lỗi:</b>\nQuá trình xử lý đơn ${reservationId} bị lỗi:\n<code>${errorMsg}</code>`, null, chatId);
         
